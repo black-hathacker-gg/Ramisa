@@ -289,6 +289,24 @@ fun ProfileScreen(
               value = uiState.user.emergencyNote.ifBlank { "No medical or special notes provided" }
             )
 
+            ProfileDetailRow(
+              icon = Icons.Default.Notes,
+              label = "Allergies",
+              value = uiState.user.allergies.ifBlank { "None recorded" }
+            )
+
+            ProfileDetailRow(
+              icon = Icons.Default.Notes,
+              label = "Medications",
+              value = uiState.user.medications.ifBlank { "None recorded" }
+            )
+
+            ProfileDetailRow(
+              icon = Icons.Default.Notes,
+              label = "Medical Conditions",
+              value = uiState.user.medicalConditions.ifBlank { "None recorded" }
+            )
+
             if (uiState.user.guardianName != null || uiState.user.guardianPhone != null) {
               ProfileDetailRow(
                 icon = Icons.Default.Shield,
@@ -377,6 +395,30 @@ fun ProfileScreen(
               leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null) },
               maxLines = 3,
               modifier = Modifier.fillMaxWidth().testTag("input_edit_notes")
+            )
+
+            OutlinedTextField(
+              value = uiState.editAllergies,
+              onValueChange = viewModel::onEditAllergiesChanged,
+              label = { Text("Allergies (এলার্জি)") },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth().testTag("input_edit_allergies")
+            )
+
+            OutlinedTextField(
+              value = uiState.editMedications,
+              onValueChange = viewModel::onEditMedicationsChanged,
+              label = { Text("Current Medications (ঔষধ)") },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth().testTag("input_edit_medications")
+            )
+
+            OutlinedTextField(
+              value = uiState.editMedicalConditions,
+              onValueChange = viewModel::onEditMedicalConditionsChanged,
+              label = { Text("Medical Conditions (স্বাস্থ্য অবস্থা)") },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth().testTag("input_edit_conditions")
             )
 
             Text(

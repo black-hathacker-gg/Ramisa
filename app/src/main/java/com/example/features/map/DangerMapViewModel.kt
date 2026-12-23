@@ -32,8 +32,10 @@ data class DangerMapUiState(
   val nearestActiveReport: HazardReport? = null,
   val reportPoint: LatLng? = null,
   val reportSubmissionSuccess: Boolean = false,
+  val duplicateActionMessage: String? = null,
   val reportError: String? = null,
   val savingReport: Boolean = false,
+  val duplicateMatch: com.example.core.ai.RamisaSafetyEngine.DuplicateHazardMatch? = null,
   val cameraAction: Pair<Long, MapCameraAction>? = null
 )
 
@@ -104,11 +106,27 @@ class DangerMapViewModel(application: Application) : AndroidViewModel(applicatio
   fun zoom(steps: Double) = update { it.copy(cameraAction = cameraAction(MapCameraAction.Zoom(steps))) }
 
   fun openReportDialog(point: LatLng) =
-    update { it.copy(reportPoint = point, reportSubmissionSuccess = false, reportError = null) }
+    update { it.copy(reportPoint = point, reportSubmissionSuccess = false, duplicateActionMessage = null, reportError = null, duplicateMatch = null) }
 
   fun closeReportDialog() {
-    if (!_uiState.value.savingReport) update { it.copy(reportPoint = null) }
+    if (!_uiState.value.savingReport) update { it.copy(reportPoint = null, duplicateMatch = null, duplicateActionMessage = null) }
   }
+
+  fun dismissDuplicateWarning() {
+    update { it.copy(duplicateMatch = null) }
+  }
+
+  private var pendingSubmission: PendingHazardSubmission? = null
+
+  private data class PendingHazardSubmission(
+    val title: String,
+    val areaName: String,
+    val observation: String,
+    val category: HazardCategory,
+    val ttlHours: Int,
+    val lat: Double,
+    val lng: Double
+  )
 
   fun submitHazardReport(
     title: String,
@@ -120,24 +138,78 @@ class DangerMapViewModel(application: Application) : AndroidViewModel(applicatio
     val state = _uiState.value
     val point = state.reportPoint ?: return
     if (state.savingReport || title.isBlank() || observation.isBlank()) return
-    update { it.copy(savingReport = true, reportError = null) }
+    val submission = PendingHazardSubmission(
+      title = title.trim(),
+      areaName = areaName.trim(),
+      observation = observation.trim(),
+      category = category,
+      ttlHours = ttlHours,
+      lat = point.latitude,
+      lng = point.longitude
+    )
+    update { it.copy(savingReport = true, reportError = null, duplicateMatch = null, duplicateActionMessage = null) }
     viewModelScope.launch(Dispatchers.IO) {
-      val success = repository.submitHazardReport(
-        title = title.trim(),
-        areaName = areaName.trim(),
-        observation = observation.trim(),
-        category = category,
-        ttlHours = ttlHours,
-        lat = point.latitude,
-        lng = point.longitude
+      val duplicate = repository.findDuplicateHazardReport(
+        title = submission.title,
+        areaName = submission.areaName,
+        observation = submission.observation,
+        category = submission.category,
+        lat = submission.lat,
+        lng = submission.lng
       )
+      if (duplicate != null) {
+        pendingSubmission = submission
+        update { it.copy(savingReport = false, duplicateMatch = duplicate) }
+        return@launch
+      }
+      saveSubmission(submission)
+    }
+  }
+
+  fun confirmDuplicateExisting(reportId: String) {
+    val pending = pendingSubmission
+    viewModelScope.launch(Dispatchers.IO) {
+      val confirmed = repository.confirmHazardReport(reportId)
+      pendingSubmission = null
       update {
         it.copy(
           savingReport = false,
-          reportSubmissionSuccess = success,
-          reportError = if (success) null else "Couldn’t save this report on your device. Try again."
+          duplicateMatch = null,
+          reportError = if (confirmed) null else "Couldn’t confirm the existing report.",
+          reportSubmissionSuccess = confirmed,
+          duplicateActionMessage = if (confirmed) {
+            "Existing nearby report confirmed (+1). No duplicate report was created."
+          } else null,
+          selectedReport = if (confirmed) it.selectedReport?.takeIf { r -> r.id == reportId } ?: it.allReports.firstOrNull { r -> r.id == reportId } else it.selectedReport
         )
       }
+    }
+  }
+
+  fun submitDuplicateAnyway() {
+    val pending = pendingSubmission ?: return
+    pendingSubmission = null
+    update { it.copy(duplicateMatch = null, savingReport = true, reportError = null) }
+    viewModelScope.launch(Dispatchers.IO) { saveSubmission(pending) }
+  }
+
+  private suspend fun saveSubmission(submission: PendingHazardSubmission) {
+    val success = repository.submitHazardReport(
+      title = submission.title,
+      areaName = submission.areaName,
+      observation = submission.observation,
+      category = submission.category,
+      ttlHours = submission.ttlHours,
+      lat = submission.lat,
+      lng = submission.lng
+    )
+    update {
+      it.copy(
+        savingReport = false,
+        reportSubmissionSuccess = success,
+        duplicateActionMessage = if (success) "Your observation is stored on this device and expires automatically after ${submission.ttlHours} hours." else null,
+        reportError = if (success) null else "Couldn’t save this report on your device. Try again."
+      )
     }
   }
 

@@ -155,5 +155,53 @@ private val toolDetails = mapOf(
   Screen.History to (
     "Read each recipient’s outcome separately. A sent status records modem acceptance. A delivered status needs a carrier receipt." to
       "প্রতি প্রাপকের অবস্থা আলাদা দেখুন। ‘পাঠানো’ মানে ডিভাইস গ্রহণ করেছে। ‘পৌঁছেছে’ দেখাতে অপারেটরের রসিদ দরকার।"
+  ),
+  Screen.MedicalEmergencyMode to (
+    "Keep your blood group, allergies, medications, conditions, and emergency contacts ready on-device for responders, even offline." to
+      "রক্তের গ্রুপ, অ্যালার্জি, ওষুধ, স্বাস্থ্য অবস্থা ও জরুরি পরিচিতি ডিভাইসে সংরক্ষিত রাখুন — অফলাইনেও দেখা যাবে।"
+  ),
+  Screen.CrashDetection to (
+    "Uses accelerometer and gyroscope on-device to detect impact-like motion. A countdown prompt always asks you to confirm before opening SOS." to
+      "ডিভাইসের এক্সেলেরোমিটার ও জাইরোস্কোপ দিয়ে ধাক্কা শনাক্ত করে। SOS খোলার আগে সবসময় আপনার নিশ্চিতকরণ চায়।"
+  ),
+  Screen.DisasterAlerts to (
+    "Filter fire, flood, cyclone, earthquake, and storm advisories by area or severity with offline bilingual checklists and emergency numbers." to
+      "এলাকা বা গুরুত্ব অনুযায়ী আগুন, বন্যা, ঘূর্ণিঝড় ও ভূমিকম্পের সতর্কতা ও অফলাইন চেকলিস্ট দেখুন।"
+  ),
+  Screen.BreakdownAssistance to (
+    "Build a shareable roadside assistance message with vehicle details and GPS coordinates alongside official highway and emergency hotlines." to
+      "গাড়ির তথ্য ও GPS অবস্থানসহ শেয়ারযোগ্য সহায়তা বার্তা তৈরি করুন এবং সরকারি হাইওয়ে হটলাইন দেখুন।"
+  ),
+  Screen.MissingPerson to (
+    "Create a structured missing-person alert and police General Diary (GD) draft with direct links to 999 and Child Helpline 1098." to
+      "নিখোঁজ ব্যক্তির দ্রুত শেয়ারযোগ্য এলার্ট ও থানার জিডি খসড়া তৈরি করুন এবং ৯৯৯ ও ১০৯৮-এ যোগাযোগ করুন।"
+  ),
+  Screen.VoiceToReport to (
+    "Speak or type an incident in Bangla, Banglish, or English to turn it into a structured draft report ready to copy or share." to
+      "বাংলা, বাংলিশ বা ইংরেজিতে বলুন বা লিখুন — এটি গোছানো ঘটনার রিপোর্ট খসড়ায় রূপান্তরিত করবে।"
+  ),
+  Screen.MultimodalHazard to (
+    "Pick a photo or add visual cues offline to generate a suggested hazard classification and send the draft to the safety map." to
+      "ছবি বেছে নিন বা দৃশ্যমান তথ্য দিন — অফলাইনেই ঝুঁকির খসড়া তৈরি করে নিরাপত্তা মানচিত্রে পাঠান।"
+  ),
+  Screen.VerifiedAssistant to (
+    "Ask emergency, first-aid, legal, or support questions answered strictly from reviewed, source-attributed guidance with zero guesswork." to
+      "জরুরি, প্রাথমিক চিকিৎসা বা আইনি প্রশ্ন করুন — শুধু যাচাইকৃত ও সূত্রসহ তথ্য দেখানো হয়।"
+  ),
+  Screen.IncidentClassifier to (
+    "Classifies incident notes into Medical, Physical, Environmental, Road, or Cyber domains with transparent keyword reasoning." to
+      "ঘটনার বিবরণকে চিকিৎসা, শারীরিক, পরিবেশগত, সড়ক বা সাইবার বিভাগে স্বচ্ছভাবে শ্রেণিবদ্ধ করে।"
+  ),
+  Screen.EvidenceAnalyzer to (
+    "Add transcribed audio, picked photo cues, or text notes, then organize them into a chronological, shareable evidence bundle." to
+      "অডিও ট্রান্সক্রিপ্ট, ছবির তথ্য বা নোট যোগ করে সময়ানুক্রমিক ও শেয়ারযোগ্য প্রমাণ বান্ডেল তৈরি করুন।"
+  ),
+  Screen.OfflineEmergency to (
+    "Access emergency dialers, saved trusted contacts, your medical card, bundled first-aid guides, and offline maps without internet." to
+      "ইন্টারনেট ছাড়াই জরুরি নম্বর, সংরক্ষিত পরিচিতি, মেডিকেল কার্ড, প্রাথমিক চিকিৎসা ও অফলাইন মানচিত্র দেখুন।"
+  ),
+  Screen.PostIncident to (
+    "Follow a recovery checklist and connect with verified medical, legal, psychological, and shelter support resources." to
+      "ঘটনার পরের চেকলিস্ট অনুসরণ করুন এবং চিকিৎসা, আইনি, মানসিক ও আশ্রয় সহায়তায় যোগাযোগ করুন।"
   )
 )

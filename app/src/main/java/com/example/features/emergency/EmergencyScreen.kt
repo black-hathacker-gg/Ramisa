@@ -55,7 +55,12 @@ fun EmergencyScreen(
   viewModel: EmergencyViewModel,
   onResolveEmergency: () -> Unit,
   modifier: Modifier = Modifier,
-  onManageContacts: (() -> Unit)? = null
+  onManageContacts: (() -> Unit)? = null,
+  onOpenMedicalMode: (() -> Unit)? = null,
+  onOpenVoiceReport: (() -> Unit)? = null,
+  onOpenDisasterAlerts: (() -> Unit)? = null,
+  onOpenOfflineMode: (() -> Unit)? = null,
+  onOpenPostIncident: (() -> Unit)? = null
 ) {
   val context = LocalContext.current
   val state by viewModel.uiState.collectAsState()
@@ -75,10 +80,11 @@ fun EmergencyScreen(
   Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      Text(if (state.status == EmergencyStatus.IDLE) "Emergency SOS" else "Emergency SMS status",
+      Text(if (state.status == EmergencyStatus.IDLE) "Universal SOS" else "Emergency SMS status",
         style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
         modifier = Modifier.testTag("emergency_title"))
-      Text("Review your recipients, location, and call options.")
+      Text("One universal SOS flow for medical, unsafe ride, street threat, disaster, road crash, or cyber emergencies.")
+      Text("Review your recipients, location, and call options before anything is sent.")
       if (state.emergencyEventId.isNotBlank()) Text("Alert active • ${state.elapsedSeconds}s")
       Card(Modifier.fillMaxWidth().testTag("sms_status_card")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -155,7 +161,10 @@ fun EmergencyScreen(
             singleLine = true
           )
           Text("Category: ${state.incidentSummary.categoryLabel}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+          Text("Response domain: ${state.incidentSummary.domainLabel}", style = MaterialTheme.typography.bodySmall)
           Text(state.incidentSummary.conciseSmsSummary, style = MaterialTheme.typography.bodySmall)
+          Text("Classification basis: ${state.incidentSummary.transparentBasis}", style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
               onClick = {
@@ -165,6 +174,42 @@ fun EmergencyScreen(
               },
               modifier = Modifier.testTag("btn_copy_incident_summary")
             ) { Text("Copy full summary") }
+          }
+        }
+      }
+
+      if (onOpenMedicalMode != null || onOpenVoiceReport != null || onOpenDisasterAlerts != null ||
+        onOpenOfflineMode != null || onOpenPostIncident != null
+      ) {
+        Card(Modifier.fillMaxWidth().testTag("card_universal_sos_actions")) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Emergency actions", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("These tools work offline and never send SOS on their own.", style = MaterialTheme.typography.bodySmall)
+            onOpenMedicalMode?.let { open ->
+              OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("btn_sos_open_medical")) {
+                Text("Medical Emergency Mode")
+              }
+            }
+            onOpenVoiceReport?.let { open ->
+              OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("btn_sos_open_voice_report")) {
+                Text("Voice-to-Incident Report")
+              }
+            }
+            onOpenDisasterAlerts?.let { open ->
+              OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("btn_sos_open_disaster_alerts")) {
+                Text("Fire & Disaster Alerts")
+              }
+            }
+            onOpenOfflineMode?.let { open ->
+              OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("btn_sos_open_offline_mode")) {
+                Text("Offline Emergency Mode")
+              }
+            }
+            onOpenPostIncident?.let { open ->
+              OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("btn_sos_open_post_incident")) {
+                Text("Post-Incident Assistance")
+              }
+            }
           }
         }
       }

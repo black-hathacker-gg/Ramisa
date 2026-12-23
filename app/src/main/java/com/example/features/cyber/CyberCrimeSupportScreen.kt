@@ -248,10 +248,36 @@ fun CyberCrimeSupportScreen(
                 )
               }
 
+              if (result.urgencyLevel.isNotBlank()) {
+                Surface(shape = RoundedCornerShape(8.dp), color = PinkPrimary.copy(alpha = 0.12f)) {
+                  Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                      text = "Urgency: ${result.urgencyLevel}",
+                      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                      color = PinkPrimaryDark
+                    )
+                    if (result.urgencyGuidance.isNotBlank()) {
+                      Text(
+                        text = result.urgencyGuidance,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                      )
+                    }
+                  }
+                }
+              }
+
               if (result.matchedIndicators.isNotEmpty()) {
                 Text("Why flagged (transparent signals):", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                result.matchedIndicators.forEach { signal ->
+                result.matchedIndicators.forEachIndexed { index, signal ->
                   Text("• $signal", style = MaterialTheme.typography.bodySmall)
+                  result.indicatorExplanations.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { explanation ->
+                    Text(
+                      text = "  ↳ $explanation",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                  }
                 }
               }
 

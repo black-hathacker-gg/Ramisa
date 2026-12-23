@@ -75,6 +75,28 @@ import com.example.features.settings.SettingsViewModel
 import com.example.features.threat.ThreatGuardScreen
 import com.example.features.threat.ThreatGuardViewModel
 import com.example.features.toolshub.ToolsHubScreen
+import com.example.features.safetytools.MedicalEmergencyModeScreen
+import com.example.features.safetytools.MedicalEmergencyModeViewModel
+import com.example.features.safetytools.CrashDetectionScreen
+import com.example.features.safetytools.CrashDetectionViewModel
+import com.example.features.safetytools.DisasterAlertsScreen
+import com.example.features.safetytools.DisasterAlertsViewModel
+import com.example.features.safetytools.BreakdownAssistanceScreen
+import com.example.features.safetytools.BreakdownAssistanceViewModel
+import com.example.features.safetytools.MissingPersonScreen
+import com.example.features.safetytools.MissingPersonViewModel
+import com.example.features.safetytools.OfflineEmergencyModeScreen
+import com.example.features.safetytools.PostIncidentSupportScreen
+import com.example.features.safetytools.VoiceToReportScreen
+import com.example.features.safetytools.VoiceToReportViewModel
+import com.example.features.safetytools.MultimodalHazardScreen
+import com.example.features.safetytools.MultimodalHazardViewModel
+import com.example.features.safetytools.VerifiedAssistantScreen
+import com.example.features.safetytools.VerifiedAssistantViewModel
+import com.example.features.safetytools.IncidentClassifierScreen
+import com.example.features.safetytools.IncidentClassifierViewModel
+import com.example.features.safetytools.EvidenceAnalyzerScreen
+import com.example.features.safetytools.EvidenceAnalyzerViewModel
 import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
@@ -258,7 +280,12 @@ fun RamisaNavGraph(
         EmergencyScreen(
           viewModel = emergencyViewModel,
           onResolveEmergency = { navController.popBackStack() },
-          onManageContacts = { navController.navigate(Screen.EmergencyContacts.route) }
+          onManageContacts = { navController.navigate(Screen.EmergencyContacts.route) },
+          onOpenMedicalMode = { navController.navigate(Screen.MedicalEmergencyMode.route) },
+          onOpenVoiceReport = { navController.navigate(Screen.VoiceToReport.route) },
+          onOpenDisasterAlerts = { navController.navigate(Screen.DisasterAlerts.route) },
+          onOpenOfflineMode = { navController.navigate(Screen.OfflineEmergency.route) },
+          onOpenPostIncident = { navController.navigate(Screen.PostIncident.route) }
         )
       }
 
@@ -430,6 +457,103 @@ fun RamisaNavGraph(
           onTriggerSos = {
             navController.navigate(Screen.Emergency.route)
           }
+        )
+      }
+
+      // New hackathon safety feature screens
+      composable(Screen.MedicalEmergencyMode.route) {
+        MedicalEmergencyModeScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<MedicalEmergencyModeViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) },
+          onEditProfile = { navController.navigate(Screen.Profile.route) },
+          onManageContacts = { navController.navigate(Screen.EmergencyContacts.route) }
+        )
+      }
+
+      composable(Screen.CrashDetection.route) {
+        CrashDetectionScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<CrashDetectionViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onTriggerSos = { navController.navigate(Screen.Emergency.route) }
+        )
+      }
+
+      composable(Screen.DisasterAlerts.route) {
+        DisasterAlertsScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<DisasterAlertsViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) }
+        )
+      }
+
+      composable(Screen.BreakdownAssistance.route) {
+        BreakdownAssistanceScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<BreakdownAssistanceViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) }
+        )
+      }
+
+      composable(Screen.MissingPerson.route) {
+        MissingPersonScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<MissingPersonViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) }
+        )
+      }
+
+      composable(Screen.VoiceToReport.route) {
+        VoiceToReportScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<VoiceToReportViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) }
+        )
+      }
+
+      composable(Screen.MultimodalHazard.route) {
+        MultimodalHazardScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<MultimodalHazardViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenHazardMap = { navController.navigate(Screen.DangerMap.route) }
+        )
+      }
+
+      composable(Screen.VerifiedAssistant.route) {
+        VerifiedAssistantScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<VerifiedAssistantViewModel>(),
+          onNavigateBack = { navController.popBackStack() }
+        )
+      }
+
+      composable(Screen.IncidentClassifier.route) {
+        IncidentClassifierScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<IncidentClassifierViewModel>(),
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) }
+        )
+      }
+
+      composable(Screen.EvidenceAnalyzer.route) {
+        EvidenceAnalyzerScreen(
+          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<EvidenceAnalyzerViewModel>(),
+          onNavigateBack = { navController.popBackStack() }
+        )
+      }
+
+      composable(Screen.OfflineEmergency.route) {
+        OfflineEmergencyModeScreen(
+          onNavigateBack = { navController.popBackStack() },
+          onOpenSos = { navController.navigate(Screen.Emergency.route) },
+          onOpenOfflineMaps = { navController.navigate(Screen.DangerMap.route) },
+          onOpenContacts = { navController.navigate(Screen.EmergencyContacts.route) },
+          onOpenMeshPreview = { navController.navigate(Screen.MeshNetwork.route) }
+        )
+      }
+
+      composable(Screen.PostIncident.route) {
+        PostIncidentSupportScreen(
+          onNavigateBack = { navController.popBackStack() }
         )
       }
 

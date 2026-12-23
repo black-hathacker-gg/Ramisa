@@ -41,6 +41,9 @@ data class ThreatGuardUiState(
   val inferenceTimeMs: Long? = null,
   val statusMessage: String = "Monitoring is off. Audio stays on this device.",
   val methodologyNote: String = "On-device YAMNet Screaming class gate (threshold=0.65, consecutive windows=2, live mic only).",
+  val distressInput: String = "",
+  val distressResult: RamisaSafetyEngine.DistressDetectionResult? = null,
+  val showDistressConfirmation: Boolean = false,
   val errorMessage: String? = null
 )
 
@@ -106,8 +109,71 @@ class ThreatGuardViewModel(application: Application) : AndroidViewModel(applicat
     _uiState.update {
       it.copy(isMonitoring = false, isStarting = false, isReplaying = false,
         pendingConfirmationSource = null, confirmationSecondsRemaining = 0,
-        triggeredAutoSos = false, audioSamplePoints = List(24) { 0f },
+        triggeredAutoSos = false, showDistressConfirmation = false, audioSamplePoints = List(24) { 0f },
         statusMessage = message ?: "Monitoring is off. Audio stays on this device.")
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Bangla / Banglish / English distress phrase detection (text fallback)
+  // -------------------------------------------------------------------------
+
+  fun updateDistressInput(value: String) {
+    _uiState.update { it.copy(distressInput = value, distressResult = null, showDistressConfirmation = false) }
+  }
+
+  /**
+   * Deterministic phrase detection on a typed/sample transcript. A match only
+   * opens a discreet confirmation prompt; it never sends or opens SOS by itself.
+   */
+  fun analyzeDistressText() {
+    val input = _uiState.value.distressInput.trim()
+    if (input.isBlank()) {
+      _uiState.update {
+        it.copy(
+          distressResult = RamisaSafetyEngine.detectDistressPhrases(""),
+          showDistressConfirmation = false
+        )
+      }
+      return
+    }
+    val result = RamisaSafetyEngine.detectDistressPhrases(input)
+    _uiState.update {
+      it.copy(
+        distressResult = result,
+        showDistressConfirmation = result.isDistressDetected,
+        statusMessage = if (result.isDistressDetected) {
+          "Distress phrase matched. Confirm discreetly before opening SOS — nothing is sent automatically."
+        } else {
+          "No selected distress phrase matched in the transcript."
+        }
+      )
+    }
+  }
+
+  fun loadDistressSample(text: String) {
+    _uiState.update { it.copy(distressInput = text, distressResult = null, showDistressConfirmation = false) }
+    analyzeDistressText()
+  }
+
+  /** Only an explicit tap on the confirmation dialog invokes this. */
+  fun confirmDistressSos() {
+    if (!_uiState.value.showDistressConfirmation) return
+    _uiState.update {
+      it.copy(
+        showDistressConfirmation = false,
+        triggeredAutoSos = true,
+        statusMessage = "Opening SOS review after your explicit confirmation."
+      )
+    }
+  }
+
+  fun cancelDistressConfirmation() {
+    _uiState.update {
+      it.copy(
+        showDistressConfirmation = false,
+        statusMessage = "Distress prompt dismissed. No SOS was sent."
+      )
     }
   }
 

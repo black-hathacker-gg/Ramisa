@@ -26,7 +26,10 @@ class ProfileRepositoryImpl(private val userDao: UserDao) : ProfileRepository {
     bloodGroup: String,
     emergencyNote: String,
     guardianName: String?,
-    guardianPhone: String?
+    guardianPhone: String?,
+    allergies: String,
+    medications: String,
+    medicalConditions: String
   ): Result<UserProfile> {
     val current = AppSessionManager.currentUser.value ?: return Result.failure(noProfile())
     val updated = current.copy(
@@ -38,6 +41,9 @@ class ProfileRepositoryImpl(private val userDao: UserDao) : ProfileRepository {
       emergencyNote = emergencyNote.trim(),
       guardianName = guardianName?.trim(),
       guardianPhone = guardianPhone?.trim(),
+      allergies = allergies.trim(),
+      medications = medications.trim(),
+      medicalConditions = medicalConditions.trim(),
       updatedAt = System.currentTimeMillis()
     )
     return saveChanges(updated)

@@ -7,9 +7,14 @@ enum class HazardVerificationStatus(val labelEn: String, val labelBn: String) {
 
 enum class HazardCategory(val labelEn: String, val labelBn: String) {
   POOR_LIGHTING("Poor lighting", "অন্ধকার / আলো কম"),
-  HARASSMENT_REPORTED("Harassment reported", "হয়রানির রিপোর্ট"),
+  HARASSMENT_REPORTED("Harassment reported", "হয়রানির রিপোর্ট"),
   ISOLATED_CORRIDOR("Isolated corridor", "নির্জন রাস্তা"),
-  TRANSIT_HAZARD("Transit hazard", "যানবাহন / স্টপেজ ঝুঁকি")
+  TRANSIT_HAZARD("Transit hazard", "যানবাহন / স্টপেজ ঝুঁকি"),
+  DANGEROUS_ROAD("Dangerous road / footpath", "ঝুঁকিপূর্ণ রাস্তা / ফুটপাত"),
+  FIRE_HAZARD("Fire hazard", "আগুনের ঝুঁকি"),
+  FLOOD_DISASTER("Flood / disaster", "বন্যা / দুর্যোগ"),
+  INFRASTRUCTURE("Infrastructure problem", "অবকাঠামো সমস্যা"),
+  OTHER("Other public hazard", "অন্যান্য ঝুঁকি")
 }
 
 /**

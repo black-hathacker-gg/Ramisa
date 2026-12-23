@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -102,6 +103,15 @@ fun SafeJourneyScreen(
       putExtra(Intent.EXTRA_TEXT, viewModel.buildShareTripText())
     }
     context.startActivity(Intent.createChooser(share, "Share journey & ride details"))
+  }
+
+  fun shareLiveLocation() {
+    val share = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_SUBJECT, "RAMISA Live Location Share")
+      putExtra(Intent.EXTRA_TEXT, viewModel.buildLiveShareText())
+    }
+    context.startActivity(Intent.createChooser(share, "Share live location"))
   }
 
   Scaffold(
@@ -318,6 +328,73 @@ fun SafeJourneyScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
       }
+
+      // Feature 6: Live location sharing (consent-based, manual share only)
+      Card(
+        modifier = Modifier.fillMaxWidth().testTag("card_live_location_sharing"),
+        shape = RoundedCornerShape(16.dp)
+      ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+              Text("Live location sharing", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+              Text(
+                "Creates a fresh Google Maps link with your GPS coordinates and trip summary. Nothing is sent until you tap Share.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+            }
+            Switch(
+              checked = uiState.isLiveSharingEnabled,
+              onCheckedChange = { viewModel.toggleLiveLocationSharing(it) },
+              modifier = Modifier.testTag("switch_live_location_sharing")
+            )
+          }
+          val previewLocation = uiState.activeJourney?.lastLocation?.takeIf { it.isAvailable }
+            ?: EmergencyLocationManager.latestLocation.value?.takeIf { it.isAvailable }
+          Text(
+            previewLocation?.let {
+              "Current coordinates: ${String.format(java.util.Locale.US, "%.5f, %.5f", it.latitude, it.longitude)} · ${it.addressName}"
+            } ?: "Location unavailable — allow location permission and refresh before sharing.",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium
+          )
+          uiState.liveShareUpdatedAtMillis?.let { updated ->
+            val formatted = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(updated))
+            Text(
+              "Message prepared at $formatted · manual share only",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
+          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+              onClick = viewModel::refreshLiveLocationShare,
+              enabled = !uiState.isRefreshingLiveLocation,
+              modifier = Modifier.weight(1f).testTag("btn_refresh_live_location")
+            ) {
+              Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(if (uiState.isRefreshingLiveLocation) "Refreshing…" else "Refresh GPS")
+            }
+            Button(
+              onClick = ::shareLiveLocation,
+              modifier = Modifier.weight(1f).testTag("btn_share_live_location")
+            ) {
+              Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(4.dp))
+              Text("Share live location")
+            }
+          }
+          Text(
+            "Shared details include your current coordinates and active trip. Share only with trusted contacts.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(20.dp))
 
       Text(
         text = "Journey & Transit Setup",

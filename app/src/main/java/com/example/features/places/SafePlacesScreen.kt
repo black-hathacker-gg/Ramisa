@@ -20,7 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Search
@@ -111,7 +114,10 @@ fun SafePlacesContent(
 
       Spacer(modifier = Modifier.height(10.dp))
 
-      LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      LazyRow(
+        modifier = Modifier.testTag("row_place_filters"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+      ) {
         item {
           FilterChip(
             selected = uiState.selectedFilter == null,
@@ -120,16 +126,11 @@ fun SafePlacesContent(
           )
         }
         items(PlaceType.entries) { type ->
-          val label = when (type) {
-            PlaceType.POLICE_STATION -> "Police"
-            PlaceType.HOSPITAL -> "Hospitals"
-            PlaceType.WOMEN_SUPPORT_CENTER -> "Crisis support"
-            PlaceType.SAFE_ZONE -> "Safe zones"
-          }
           FilterChip(
             selected = uiState.selectedFilter == type,
             onClick = { viewModel.onFilterSelected(type) },
-            label = { Text(label) }
+            label = { Text(type.labelEn) },
+            modifier = Modifier.testTag("chip_place_${type.name.lowercase()}")
           )
         }
       }
@@ -182,6 +183,9 @@ private fun SafePlaceCard(
     PlaceType.HOSPITAL -> Icons.Default.LocalHospital
     PlaceType.WOMEN_SUPPORT_CENTER -> Icons.Default.SupportAgent
     PlaceType.SAFE_ZONE -> Icons.Default.Shield
+    PlaceType.FIRE_SERVICE -> Icons.Default.LocalFireDepartment
+    PlaceType.SHELTER -> Icons.Default.Home
+    PlaceType.PHARMACY -> Icons.Default.LocalPharmacy
   }
 
   val typeTag = when (place.type) {
@@ -189,6 +193,9 @@ private fun SafePlaceCard(
     PlaceType.HOSPITAL -> "HOSPITAL"
     PlaceType.WOMEN_SUPPORT_CENTER -> "CRISIS HELPDESK"
     PlaceType.SAFE_ZONE -> "SAFE HAVEN"
+    PlaceType.FIRE_SERVICE -> "FIRE SERVICE"
+    PlaceType.SHELTER -> "SHELTER"
+    PlaceType.PHARMACY -> "PHARMACY"
   }
 
   Card(

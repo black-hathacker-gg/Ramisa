@@ -123,6 +123,73 @@ class SafePlacesRepositoryImpl : SafePlacesRepository {
       latitude = 23.7420,
       longitude = 90.4080,
       distanceKm = 2.4
+    ),
+    SafePlace(
+      id = "SP-11",
+      name = "Tejgaon Fire Service & Civil Defence Station (তেজগাঁও ফায়ার স্টেশন)",
+      type = PlaceType.FIRE_SERVICE,
+      address = "Tejgaon Industrial Area, Dhaka",
+      area = "Tejgaon",
+      phoneNumber = "999",
+      latitude = 23.7639,
+      longitude = 90.4003,
+      distanceKm = 2.9
+    ),
+    SafePlace(
+      id = "SP-12",
+      name = "Mohammadpur Fire Station (মোহাম্মদপুর ফায়ার স্টেশন)",
+      type = PlaceType.FIRE_SERVICE,
+      address = "Sher-e-Bangla Nagar / Mohammadpur, Dhaka",
+      area = "Mohammadpur",
+      phoneNumber = "999",
+      latitude = 23.7586,
+      longitude = 90.3608,
+      distanceKm = 3.2
+    ),
+    SafePlace(
+      id = "SP-13",
+      name = "TSC Cyclone & Disaster Shelter (টিএসসি আশ্রয়কেন্দ্র)",
+      type = PlaceType.SHELTER,
+      address = "Teacher-Student Centre, University of Dhaka, Dhaka",
+      area = "Shahbagh / DU",
+      phoneNumber = "999",
+      latitude = 23.7330,
+      longitude = 90.3950,
+      distanceKm = 1.5
+    ),
+    SafePlace(
+      id = "SP-14",
+      name = "Mohakhali Disaster Shelter & Transit Camp (মহাখালী আশ্রয়কেন্দ্র)",
+      type = PlaceType.SHELTER,
+      address = "Mohakhali, Dhaka",
+      area = "Mohakhali",
+      phoneNumber = "999",
+      latitude = 23.7780,
+      longitude = 90.4005,
+      distanceKm = 4.4
+    ),
+    SafePlace(
+      id = "SP-15",
+      name = "Lazz Pharma — Dhanmondi 27 (ফার্মেসি)",
+      type = PlaceType.PHARMACY,
+      address = "Road 27, Dhanmondi, Dhaka",
+      area = "Dhanmondi",
+      phoneNumber = "+8809667878787",
+      latitude = 23.7508,
+      longitude = 90.3735,
+      distanceKm = 0.9,
+      isOpen24x7 = false
+    ),
+    SafePlace(
+      id = "SP-16",
+      name = "Shahbagh 24/7 Pharmacy (শাহবাগ ফার্মেসি)",
+      type = PlaceType.PHARMACY,
+      address = "Near Shahbagh Intersection, Dhaka",
+      area = "Shahbagh",
+      phoneNumber = "+8801711000111",
+      latitude = 23.7385,
+      longitude = 90.3950,
+      distanceKm = 1.3
     )
   )
 

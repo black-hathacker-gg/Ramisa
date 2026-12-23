@@ -24,21 +24,27 @@ import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PhoneCallback
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -79,7 +85,8 @@ private data class ToolText(val english: String, val bangla: String) {
 private enum class ToolGroup(val label: ToolText) {
   EVERYDAY(ToolText("Journeys & checks", "যাত্রা ও চেক-ইন")),
   PROTECTION(ToolText("Protection", "সুরক্ষা")),
-  SUPPORT(ToolText("Maps, guides & support", "মানচিত্র, গাইড ও সহায়তা"))
+  SUPPORT(ToolText("Maps, guides & support", "মানচিত্র, গাইড ও সহায়তা")),
+  SAFETY_AI(ToolText("Emergency & AI helpers", "জরুরি ও এআই সহায়ক"))
 }
 
 private data class SafetyTool(
@@ -152,6 +159,56 @@ private val toolsByGroup = mapOf(
     SafetyTool(Screen.History, ToolText("Incident history", "ঘটনার ইতিহাস"),
       ToolText("Review saved incident summaries and SMS receipts", "সংরক্ষিত ঘটনা ও SMS-এর অবস্থা দেখুন"),
       Icons.Default.History, "tool_history")
+  ),
+  ToolGroup.SAFETY_AI to listOf(
+    SafetyTool(Screen.MedicalEmergencyMode,
+      ToolText("Medical emergency card", "চিকিৎসা জরুরি কার্ড"),
+      ToolText("Show blood group, allergies, medicines & responder card", "রক্তের গ্রুপ, অ্যালার্জি, ওষুধ ও রেসপন্ডার কার্ড দেখান"),
+      Icons.Default.LocalHospital, "tool_medical_emergency"),
+    SafetyTool(Screen.CrashDetection,
+      ToolText("AI crash detection", "এআই দুর্ঘটনা শনাক্তকরণ"),
+      ToolText("Local motion candidate prompt with explicit confirm only", "স্থানীয় গতি শনাক্তকরণ, স্পষ্ট নিশ্চিতকরণ ছাড়া কিছুই যায় না"),
+      Icons.Default.DirectionsCar, "tool_crash_detection"),
+    SafetyTool(Screen.DisasterAlerts,
+      ToolText("Fire & disaster alerts", "আগুন ও দুর্যোগ সতর্কতা"),
+      ToolText("Offline advisories, checklists & hotlines", "অফলাইন পরামর্শ, চেকলিস্ট ও হটলাইন"),
+      Icons.Default.Warning, "tool_disaster_alerts"),
+    SafetyTool(Screen.BreakdownAssistance,
+      ToolText("Vehicle breakdown help", "যানবাহন বিকল সহায়তা"),
+      ToolText("Roadside checklist & assistance hotlines", "রাস্তার পাশে চেকলিস্ট ও সহায়তা হটলাইন"),
+      Icons.Default.Build, "tool_breakdown_assistance"),
+    SafetyTool(Screen.MissingPerson,
+      ToolText("Missing person alert", "নিখোঁজ ব্যক্তির এলার্ট"),
+      ToolText("Rapid shareable alert, GD draft & helplines", "দ্রুত শেয়ারযোগ্য এলার্ট, জিডি খসড়া ও হেল্পলাইন"),
+      Icons.Default.Person, "tool_missing_person"),
+    SafetyTool(Screen.VoiceToReport,
+      ToolText("Voice-to-incident report", "ভয়েস থেকে ঘটনার রিপোর্ট"),
+      ToolText("Spoken Bangla, Banglish or English to structured draft", "বাংলা, বাংলিশ বা ইংরেজি কথা থেকে গোছানো খসড়া"),
+      Icons.Default.Mic, "tool_voice_to_report"),
+    SafetyTool(Screen.MultimodalHazard,
+      ToolText("Photo & text hazard check", "ছবি ও লেখা ঝুঁকি যাচাই"),
+      ToolText("Offline image cues to suggested hazard draft", "অফলাইন ছবির সূত্র থেকে ঝুঁকির খসড়া"),
+      Icons.Default.Search, "tool_multimodal_hazard"),
+    SafetyTool(Screen.VerifiedAssistant,
+      ToolText("Verified emergency assistant", "যাচাইকৃত জরুরি সহায়ক"),
+      ToolText("Source-attributed first aid, rights & support answers", "সূত্রসহ প্রাথমিক চিকিৎসা, অধিকার ও সহায়তার উত্তর"),
+      Icons.Default.Info, "tool_verified_assistant"),
+    SafetyTool(Screen.IncidentClassifier,
+      ToolText("Incident domain classifier", "ঘটনার বিভাগ নির্ধারণ"),
+      ToolText("Transparent five-domain triage & summary", "স্বচ্ছ পাঁচ বিভাগের শ্রেণিবিভাগ ও সারসংক্ষেপ"),
+      Icons.Default.Security, "tool_incident_classifier"),
+    SafetyTool(Screen.EvidenceAnalyzer,
+      ToolText("Evidence organizer", "প্রমাণ সংগঠক"),
+      ToolText("Categorize audio, image notes & build shareable bundle", "অডিও, ছবি ও নোট সাজিয়ে শেয়ারযোগ্য বান্ডেল"),
+      Icons.AutoMirrored.Filled.Assignment, "tool_evidence_analyzer"),
+    SafetyTool(Screen.OfflineEmergency,
+      ToolText("Offline emergency toolkit", "অফলাইন জরুরি টুলকিট"),
+      ToolText("Device-only first aid, medical card & dialer", "ডিভাইসেই প্রাথমিক চিকিৎসা, মেডিকেল কার্ড ও ডায়ালার"),
+      Icons.Default.Hub, "tool_offline_emergency"),
+    SafetyTool(Screen.PostIncident,
+      ToolText("After-incident support", "ঘটনার পরের সহায়তা"),
+      ToolText("Medical, legal, counseling & shelter resources", "চিকিৎসা, আইনি, কাউন্সেলিং ও আশ্রয়ের সহায়তা"),
+      Icons.Default.Group, "tool_post_incident")
   )
 )
 

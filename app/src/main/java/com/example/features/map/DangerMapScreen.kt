@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -188,11 +190,44 @@ internal fun HazardMapContent(
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val now = System.currentTimeMillis()
+  val pendingDraft by HazardDraftBridge.pendingDraft.collectAsStateWithLifecycle()
 
   LazyColumn(
     modifier = modifier.padding(horizontal = 16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp)
   ) {
+    pendingDraft?.let { draft ->
+      item("pending_multimodal_draft") {
+        OutlinedCard(
+          modifier = Modifier.fillMaxWidth().testTag("banner_multimodal_draft")
+        ) {
+          Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+              "Pre-filled hazard draft ready",
+              style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+              "${draft.hazardLabelEn}: ${draft.suggestedTitle}. Long-press the map or tap + to place and review before saving.",
+              style = MaterialTheme.typography.bodySmall
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              Button(
+                onClick = {
+                  val target = state.deviceLocation?.let { LatLng(it.latitude, it.longitude) }
+                    ?: LatLng(23.7508, 90.3910)
+                  viewModel.openReportDialog(target)
+                },
+                modifier = Modifier.testTag("btn_apply_multimodal_draft")
+              ) { Text("Review & report") }
+              TextButton(
+                onClick = { HazardDraftBridge.clear() },
+                modifier = Modifier.testTag("btn_dismiss_multimodal_draft")
+              ) { Text("Dismiss") }
+            }
+          }
+        }
+      }
+    }
     item {
       OutlinedTextField(
         value = state.searchQuery,
@@ -339,68 +374,146 @@ internal fun HazardMapContent(
     }
   }
 
-  state.reportPoint?.let { coordinates ->
-    var title by rememberSaveable(coordinates) { mutableStateOf("") }
-    var area by rememberSaveable(coordinates) { mutableStateOf("") }
-    var observation by rememberSaveable(coordinates) { mutableStateOf("") }
-    var category by rememberSaveable(coordinates) { mutableStateOf(HazardCategory.POOR_LIGHTING) }
-    var ttlHours by rememberSaveable(coordinates) { mutableIntStateOf(24) }
-
+  if (state.duplicateMatch != null) {
+    val duplicate = state.duplicateMatch
     AlertDialog(
-      onDismissRequest = viewModel::closeReportDialog,
-      title = { Text(if (state.reportSubmissionSuccess) "Report saved" else "Report time-limited hazard") },
+      onDismissRequest = viewModel::dismissDuplicateWarning,
+      modifier = Modifier.testTag("dialog_duplicate_hazard_warning"),
+      title = { Text("Similar nearby report found") },
       text = {
-        if (state.reportSubmissionSuccess) {
-          Text("Your observation is stored on this device and expires automatically after $ttlHours hours.")
-        } else {
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-              "Reports start as single-source unverified observations and expire automatically.",
-              style = MaterialTheme.typography.bodySmall
-            )
-            OutlinedTextField(title, { title = it }, label = { Text("Spot name") }, singleLine = true)
-            OutlinedTextField(area, { area = it }, label = { Text("Area or landmark") }, singleLine = true)
-            OutlinedTextField(observation, { observation = it }, label = { Text("Factual observation") })
-            Text("Category", style = MaterialTheme.typography.labelMedium)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-              items(HazardCategory.entries) { item ->
-                FilterChip(
-                  selected = category == item,
-                  onClick = { category = item },
-                  label = { Text(item.labelEn) }
-                )
-              }
-            }
-            Text("Expires after", style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-              listOf(6, 24, 72).forEach { hours ->
-                FilterChip(
-                  selected = ttlHours == hours,
-                  onClick = { ttlHours = hours },
-                  label = { Text("${hours}h") }
-                )
-              }
-            }
-            state.reportError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-          }
+        Column(
+          modifier = Modifier.verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          Text("A similar active hazard report already exists nearby. Confirming it adds corroboration instead of creating a duplicate.")
+          Text(duplicate.existingReport.title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+          Text("${duplicate.existingReport.category.labelEn} · ${duplicate.existingReport.verificationStatus.labelEn} · confirmations: ${duplicate.existingReport.confirmationsCount}")
+          Text(duplicate.reason, style = MaterialTheme.typography.bodySmall)
         }
       },
       confirmButton = {
-        if (state.reportSubmissionSuccess) {
-          Button(onClick = viewModel::closeReportDialog) { Text("Done") }
-        } else {
-          Button(
-            onClick = { viewModel.submitHazardReport(title, area, observation, category, ttlHours) },
-            enabled = !state.savingReport && title.isNotBlank() && observation.isNotBlank()
-          ) { Text(if (state.savingReport) "Saving…" else "Save report") }
-        }
+        Button(
+          onClick = { viewModel.confirmDuplicateExisting(duplicate.existingReport.id) },
+          modifier = Modifier.testTag("btn_confirm_existing_hazard")
+        ) { Text("Confirm existing (+1)") }
       },
       dismissButton = {
-        if (!state.reportSubmissionSuccess) {
-          TextButton(onClick = viewModel::closeReportDialog, enabled = !state.savingReport) { Text("Cancel") }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+          TextButton(
+            onClick = viewModel::submitDuplicateAnyway,
+            modifier = Modifier.testTag("btn_submit_duplicate_anyway")
+          ) { Text("Submit anyway") }
+          TextButton(onClick = viewModel::dismissDuplicateWarning) { Text("Cancel") }
         }
       }
     )
+  } else {
+    state.reportPoint?.let { coordinates ->
+      val draftSeed = pendingDraft
+      var title by rememberSaveable(coordinates, draftSeed?.suggestedTitle) {
+        mutableStateOf(draftSeed?.suggestedTitle.orEmpty())
+      }
+      var area by rememberSaveable(coordinates, draftSeed?.suggestedArea) {
+        mutableStateOf(draftSeed?.suggestedArea.orEmpty())
+      }
+      var observation by rememberSaveable(coordinates, draftSeed?.suggestedObservation) {
+        mutableStateOf(draftSeed?.suggestedObservation.orEmpty())
+      }
+      var category by rememberSaveable(coordinates, draftSeed?.detectedCategory) {
+        mutableStateOf(draftSeed?.detectedCategory ?: HazardCategory.POOR_LIGHTING)
+      }
+      var ttlHours by rememberSaveable(coordinates, draftSeed?.suggestedTtlHours) {
+        mutableIntStateOf(draftSeed?.suggestedTtlHours ?: 24)
+      }
+
+      AlertDialog(
+        onDismissRequest = {
+          if (state.reportSubmissionSuccess) HazardDraftBridge.clear()
+          viewModel.closeReportDialog()
+        },
+        modifier = Modifier.testTag("dialog_report_hazard"),
+        title = { Text(if (state.reportSubmissionSuccess) "Report saved" else "Report time-limited hazard") },
+        text = {
+          if (state.reportSubmissionSuccess) {
+            Text(
+              state.duplicateActionMessage
+                ?: "Your observation is stored on this device and expires automatically after $ttlHours hours."
+            )
+          } else {
+            Column(
+              modifier = Modifier.verticalScroll(rememberScrollState()),
+              verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              Text(
+                "Reports start as single-source unverified observations and expire automatically.",
+                style = MaterialTheme.typography.bodySmall
+              )
+              OutlinedTextField(
+                title, { title = it },
+                label = { Text("Spot name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("input_hazard_title")
+              )
+              OutlinedTextField(
+                area, { area = it },
+                label = { Text("Area or landmark") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("input_hazard_area")
+              )
+              OutlinedTextField(
+                observation, { observation = it },
+                label = { Text("Factual observation") },
+                modifier = Modifier.fillMaxWidth().testTag("input_hazard_observation")
+              )
+              Text("Category", style = MaterialTheme.typography.labelMedium)
+              LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(HazardCategory.entries) { item ->
+                  FilterChip(
+                    selected = category == item,
+                    onClick = { category = item },
+                    label = { Text(item.labelEn) },
+                    modifier = Modifier.testTag("chip_report_category_${item.name.lowercase()}")
+                  )
+                }
+              }
+              Text("Expires after", style = MaterialTheme.typography.labelMedium)
+              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(6, 24, 72).forEach { hours ->
+                  FilterChip(
+                    selected = ttlHours == hours,
+                    onClick = { ttlHours = hours },
+                    label = { Text("${hours}h") }
+                  )
+                }
+              }
+              state.reportError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+          }
+        },
+        confirmButton = {
+          if (state.reportSubmissionSuccess) {
+            Button(
+              onClick = {
+                HazardDraftBridge.clear()
+                viewModel.closeReportDialog()
+              },
+              modifier = Modifier.testTag("btn_hazard_done")
+            ) { Text("Done") }
+          } else {
+            Button(
+              onClick = { viewModel.submitHazardReport(title, area, observation, category, ttlHours) },
+              enabled = !state.savingReport && title.isNotBlank() && observation.isNotBlank(),
+              modifier = Modifier.testTag("btn_hazard_save")
+            ) { Text(if (state.savingReport) "Saving…" else "Save report") }
+          }
+        },
+        dismissButton = {
+          if (!state.reportSubmissionSuccess) {
+            TextButton(onClick = viewModel::closeReportDialog, enabled = !state.savingReport) { Text("Cancel") }
+          }
+        }
+      )
+    }
   }
 }
 

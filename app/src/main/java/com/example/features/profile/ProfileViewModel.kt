@@ -24,6 +24,9 @@ data class ProfileUiState(
   val editUserType: UserType = UserType.ADULT,
   val editBloodGroup: String = "B+",
   val editEmergencyNote: String = "",
+  val editAllergies: String = "",
+  val editMedications: String = "",
+  val editMedicalConditions: String = "",
   val editGuardianName: String = "",
   val editGuardianPhone: String = "",
   val isLoading: Boolean = false,
@@ -54,6 +57,9 @@ class ProfileViewModel(
             editUserType = profile.userType,
             editBloodGroup = profile.bloodGroup,
             editEmergencyNote = profile.emergencyNote,
+            editAllergies = profile.allergies,
+            editMedications = profile.medications,
+            editMedicalConditions = profile.medicalConditions,
             editGuardianName = profile.guardianName ?: "",
             editGuardianPhone = profile.guardianPhone ?: ""
           )
@@ -73,6 +79,9 @@ class ProfileViewModel(
         editUserType = user.userType,
         editBloodGroup = user.bloodGroup,
         editEmergencyNote = user.emergencyNote,
+        editAllergies = user.allergies,
+        editMedications = user.medications,
+        editMedicalConditions = user.medicalConditions,
         editGuardianName = user.guardianName ?: "",
         editGuardianPhone = user.guardianPhone ?: "",
         errorMessage = null,
@@ -87,6 +96,9 @@ class ProfileViewModel(
   fun onEditUserTypeChanged(type: UserType) = _uiState.update { it.copy(editUserType = type) }
   fun onEditBloodGroupChanged(value: String) = _uiState.update { it.copy(editBloodGroup = value) }
   fun onEditEmergencyNoteChanged(value: String) = _uiState.update { it.copy(editEmergencyNote = value) }
+  fun onEditAllergiesChanged(value: String) = _uiState.update { it.copy(editAllergies = value) }
+  fun onEditMedicationsChanged(value: String) = _uiState.update { it.copy(editMedications = value) }
+  fun onEditMedicalConditionsChanged(value: String) = _uiState.update { it.copy(editMedicalConditions = value) }
   fun onEditGuardianNameChanged(value: String) = _uiState.update { it.copy(editGuardianName = value) }
   fun onEditGuardianPhoneChanged(value: String) = _uiState.update { it.copy(editGuardianPhone = value) }
 
@@ -110,7 +122,10 @@ class ProfileViewModel(
         bloodGroup = state.editBloodGroup,
         emergencyNote = state.editEmergencyNote,
         guardianName = state.editGuardianName.ifBlank { null },
-        guardianPhone = state.editGuardianPhone.ifBlank { null }
+        guardianPhone = state.editGuardianPhone.ifBlank { null },
+        allergies = state.editAllergies,
+        medications = state.editMedications,
+        medicalConditions = state.editMedicalConditions
       )
       if (result.isSuccess) {
         _uiState.update {

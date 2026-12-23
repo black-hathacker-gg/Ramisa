@@ -104,6 +104,33 @@ class HazardReportsRepositoryImpl(
     true
   }
 
+  /**
+   * Finds an existing active report that is semantically similar and geographically
+   * close to a candidate submission, so the UI can offer one-tap corroboration
+   * instead of creating a duplicate observation.
+   */
+  suspend fun findDuplicateHazardReport(
+    title: String,
+    areaName: String,
+    observation: String,
+    category: HazardCategory,
+    lat: Double,
+    lng: Double,
+    nowMillis: Long = System.currentTimeMillis()
+  ): com.example.core.ai.RamisaSafetyEngine.DuplicateHazardMatch? = synchronized(reportsLock) {
+    pruneExpired(nowMillis)
+    val active = _hazardReports.value.ifEmpty { readLocalReports()?.filter { it.isActive(nowMillis) }.orEmpty() }
+    com.example.core.ai.RamisaSafetyEngine.findDuplicateHazardReport(
+      title = "$title $areaName",
+      observation = observation,
+      category = category,
+      latitude = lat,
+      longitude = lng,
+      existing = active,
+      nowMillis = nowMillis
+    )
+  }
+
   override suspend fun confirmHazardReport(reportId: String, nowMillis: Long): Boolean =
     synchronized(reportsLock) {
       val current = (readLocalReports() ?: _hazardReports.value).filter { it.isActive(nowMillis) }

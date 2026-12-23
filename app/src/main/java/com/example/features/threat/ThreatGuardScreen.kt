@@ -1,7 +1,12 @@
 package com.example.features.threat
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -33,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,6 +49,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +79,72 @@ fun ThreatGuardScreen(
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     if (granted) viewModel.startMonitoring() else viewModel.onMicrophonePermissionDenied()
+  }
+  var distressRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+  var isDistressListening by remember { mutableStateOf(false) }
+  var distressSpeechNote by remember { mutableStateOf<String?>(null) }
+
+  DisposableEffect(Unit) {
+    onDispose {
+      distressRecognizer?.destroy()
+      distressRecognizer = null
+    }
+  }
+
+  fun startDistressSpeechRecognition() {
+    if (uiState.isMonitoring) {
+      viewModel.stopMonitoring("Paused YAMNet while listening for spoken Bangla/Banglish distress phrases.")
+    }
+    val ctx = context.applicationContext
+    if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+      distressSpeechNote = "Speech recognition is unavailable on this device. Type a phrase or tap a sample instead."
+      return
+    }
+    distressRecognizer?.destroy()
+    val recognizer = SpeechRecognizer.createSpeechRecognizer(ctx)
+    distressRecognizer = recognizer
+    recognizer.setRecognitionListener(object : RecognitionListener {
+      override fun onReadyForSpeech(params: Bundle?) = Unit
+      override fun onBeginningOfSpeech() = Unit
+      override fun onRmsChanged(rmsdB: Float) = Unit
+      override fun onBufferReceived(buffer: ByteArray?) = Unit
+      override fun onEndOfSpeech() { isDistressListening = false }
+      override fun onError(error: Int) {
+        isDistressListening = false
+        distressSpeechNote = "Speech not recognised. Type a phrase or try a sample."
+      }
+      override fun onResults(results: Bundle?) {
+        isDistressListening = false
+        val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+        if (!text.isNullOrBlank()) {
+          distressSpeechNote = null
+          viewModel.updateDistressInput(text)
+          viewModel.analyzeDistressText()
+        } else {
+          distressSpeechNote = "No speech returned. Try again or type a phrase."
+        }
+      }
+      override fun onPartialResults(partialResults: Bundle?) = Unit
+      override fun onEvent(eventType: Int, params: Bundle?) = Unit
+    })
+    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "bn-BD")
+      putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak Bangla, Banglish, or English phrase")
+    }
+    isDistressListening = true
+    distressSpeechNote = null
+    runCatching { recognizer.startListening(intent) }.onFailure {
+      isDistressListening = false
+      distressSpeechNote = "Could not start speech recognition. Type a phrase or use a sample."
+    }
+  }
+
+  val distressMicPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    if (granted) startDistressSpeechRecognition() else {
+      distressSpeechNote = "Microphone permission is required for spoken phrase detection."
+    }
   }
 
   DisposableEffect(lifecycle, viewModel) {
@@ -108,6 +183,38 @@ fun ThreatGuardScreen(
       },
       dismissButton = {
         TextButton(onClick = viewModel::cancelConfirmation, modifier = Modifier.testTag("cancel_acoustic_sos")) { Text("I'm safe / Cancel") }
+      }
+    )
+  }
+
+  if (uiState.showDistressConfirmation) {
+    val result = uiState.distressResult
+    val phrases = result?.matchedPhrases?.joinToString(", ") { it.text }.orEmpty()
+    AlertDialog(
+      onDismissRequest = viewModel::cancelDistressConfirmation,
+      modifier = Modifier.testTag("dialog_distress_confirmation"),
+      title = { Text("Distress phrase detected — do you need help?") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text("Matched phrase(s): $phrases")
+          Text(
+            "This is a text pattern match (Bangla/Banglish/English), not proof of danger. " +
+              "Nothing has been sent. Open the SOS review only if you want help now.",
+            style = MaterialTheme.typography.bodySmall
+          )
+        }
+      },
+      confirmButton = {
+        TextButton(
+          onClick = viewModel::confirmDistressSos,
+          modifier = Modifier.testTag("confirm_distress_sos")
+        ) { Text("Open SOS review") }
+      },
+      dismissButton = {
+        TextButton(
+          onClick = viewModel::cancelDistressConfirmation,
+          modifier = Modifier.testTag("cancel_distress_sos")
+        ) { Text("I'm safe / Cancel") }
       }
     )
   }
@@ -232,6 +339,76 @@ fun ThreatGuardScreen(
               style = MaterialTheme.typography.bodySmall)
           }
           Switch(uiState.isAutoSosEnabled, viewModel::toggleAutoSos, modifier = Modifier.testTag("switch_acoustic_sos_prompt"))
+        }
+      }
+
+      // Feature 12: Bangla/Banglish distress phrase detection alongside YAMNet.
+      Card(modifier = Modifier.fillMaxWidth().testTag("card_bangla_distress")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text("Bangla / Banglish distress phrase detection", fontWeight = FontWeight.Bold)
+          Text(
+            "YAMNet recognises sound categories only. Enter or sample a short transcript to detect selected Bangla/Banglish/English distress phrases. " +
+              "A match shows a discreet confirmation prompt and never sends SOS automatically.",
+            style = MaterialTheme.typography.bodySmall
+          )
+          OutlinedTextField(
+            value = uiState.distressInput,
+            onValueChange = viewModel::updateDistressInput,
+            label = { Text("Transcript or spoken phrase") },
+            placeholder = { Text("e.g. বাঁচাও / bachao / help me") },
+            modifier = Modifier.fillMaxWidth().testTag("input_distress_phrase")
+          )
+          OutlinedButton(
+            onClick = {
+              val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+              if (granted) startDistressSpeechRecognition() else distressMicPermission.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            modifier = Modifier.fillMaxWidth().testTag("btn_distress_mic")
+          ) {
+            Icon(Icons.Default.Mic, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text(if (isDistressListening) "Listening for phrase…" else "Speak Bangla / Banglish")
+          }
+          distressSpeechNote?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+          }
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+              onClick = { viewModel.loadDistressSample("বাঁচাও, আমাকে ছাড়ো!") },
+              modifier = Modifier.weight(1f).testTag("btn_distress_sample_bn")
+            ) { Text("বাংলা নমুনা", style = MaterialTheme.typography.labelSmall) }
+            OutlinedButton(
+              onClick = { viewModel.loadDistressSample("bachao amake chharo, help me") },
+              modifier = Modifier.weight(1f).testTag("btn_distress_sample_banglish")
+            ) { Text("Banglish sample", style = MaterialTheme.typography.labelSmall) }
+          }
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+              onClick = viewModel::analyzeDistressText,
+              modifier = Modifier.weight(1f).testTag("btn_analyze_distress")
+            ) { Text("Detect distress phrases") }
+            OutlinedButton(
+              onClick = { viewModel.loadDistressSample("please help me") },
+              modifier = Modifier.weight(1f).testTag("btn_distress_sample_en")
+            ) { Text("English sample") }
+          }
+          uiState.distressResult?.let { result ->
+            Text(
+              if (result.isDistressDetected) {
+                "Matched ${result.matchedPhrases.size} phrase(s): ${result.matchedPhrases.joinToString(", ") { it.text }}"
+              } else {
+                "No selected distress phrase matched."
+              },
+              fontWeight = FontWeight.SemiBold,
+              style = MaterialTheme.typography.bodySmall,
+              modifier = Modifier.testTag("text_distress_result")
+            )
+            Text(result.explanation, style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Auto-trigger SOS: ${result.canAutoTriggerSos} · Confirmation required: ${result.requiresConfirmation}",
+              style = MaterialTheme.typography.labelSmall)
+          }
         }
       }
 

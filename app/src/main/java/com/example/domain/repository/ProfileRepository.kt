@@ -16,7 +16,10 @@ interface ProfileRepository {
     bloodGroup: String,
     emergencyNote: String,
     guardianName: String?,
-    guardianPhone: String?
+    guardianPhone: String?,
+    allergies: String = "",
+    medications: String = "",
+    medicalConditions: String = ""
   ): Result<UserProfile>
 
   suspend fun updateEmergencyPin(oldPin: String, newPin: String): Result<Boolean>

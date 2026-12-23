@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.ai.RamisaSafetyEngine
 import com.example.core.location.EmergencyLocationManager
 import com.example.core.sms.EmergencySmsDispatcher
 import com.example.data.repository.JourneyRepositoryImpl
@@ -11,8 +12,10 @@ import com.example.domain.model.Journey
 import com.example.domain.model.JourneyStatus
 import com.example.domain.model.TravelMode
 import com.example.domain.repository.JourneyRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +37,11 @@ data class JourneyUiState(
   val isSafetyPromptVisible: Boolean = false,
   val promptCountdownSeconds: Int = 30,
   val isDeviationAlertTriggered: Boolean = false,
+  val isLiveSharingEnabled: Boolean = false,
+  val isRefreshingLiveLocation: Boolean = false,
+  val liveShareUpdatedAtMillis: Long? = null,
+  val liveShareMessage: String = "",
+  val locationUpdatedAtMillis: Long? = null,
   val statusMessage: String? = null
 )
 
@@ -66,7 +74,18 @@ class JourneyViewModel(
       EmergencyLocationManager.latestLocation.collect { loc ->
         if (loc?.isAvailable == true) {
           if (_uiState.value.isJourneyActive) journeyRepository.updateLocation(loc)
-          else _uiState.update { state -> if (state.startLocation.isBlank()) state.copy(startLocation = loc.description()) else state }
+          _uiState.update { state ->
+            val next = if (state.startLocation.isBlank()) state.copy(startLocation = loc.description()) else state
+            if (next.isLiveSharingEnabled) {
+              next.copy(
+                locationUpdatedAtMillis = System.currentTimeMillis(),
+                liveShareMessage = buildLiveShareMessageFor(loc, next),
+                liveShareUpdatedAtMillis = System.currentTimeMillis()
+              )
+            } else {
+              next.copy(locationUpdatedAtMillis = System.currentTimeMillis())
+            }
+          }
         }
       }
     }
@@ -139,6 +158,93 @@ class JourneyViewModel(
         }
       }
     }
+  }
+
+  fun toggleLiveLocationSharing(enabled: Boolean) {
+    _uiState.update { state ->
+      if (!enabled) {
+        state.copy(
+          isLiveSharingEnabled = false,
+          liveShareMessage = "",
+          liveShareUpdatedAtMillis = null,
+          statusMessage = "Live location sharing stopped. No location was sent automatically."
+        )
+      } else {
+        val location = currentShareLocation()
+        val message = buildLiveShareMessageFor(location, state)
+        state.copy(
+          isLiveSharingEnabled = true,
+          liveShareMessage = message,
+          liveShareUpdatedAtMillis = System.currentTimeMillis(),
+          statusMessage = if (location?.isAvailable == true) {
+            "Live share message ready. Tap Share live location to send it yourself."
+          } else {
+            "Live sharing is on, but location is unavailable. Enable GPS and refresh before sharing."
+          }
+        )
+      }
+    }
+  }
+
+  fun refreshLiveLocationShare() {
+    if (_uiState.value.isRefreshingLiveLocation) return
+    _uiState.update { it.copy(isRefreshingLiveLocation = true, statusMessage = "Refreshing device GPS location…") }
+    viewModelScope.launch(Dispatchers.IO) {
+      val freshLocation = runCatching {
+        withTimeoutOrNull(7_000L) {
+          EmergencyLocationManager.getAccurateEmergencyCoordinates(getApplication())
+        }
+      }.getOrNull()?.takeIf { it.isAvailable }
+      val location = freshLocation ?: currentShareLocation()
+      val now = System.currentTimeMillis()
+      _uiState.update { state ->
+        state.copy(
+          isRefreshingLiveLocation = false,
+          liveShareMessage = buildLiveShareMessageFor(location, state),
+          liveShareUpdatedAtMillis = now,
+          locationUpdatedAtMillis = if (location?.isAvailable == true) now else state.locationUpdatedAtMillis,
+          statusMessage = when {
+            state.isLiveSharingEnabled && location?.isAvailable == true ->
+              "Live share message refreshed. Sharing still requires your tap."
+            state.isLiveSharingEnabled ->
+              "Location unavailable. Allow GPS permission or move to an open area and retry."
+            location?.isAvailable == true ->
+              "Preview refreshed. Turn on live sharing or tap Share to send manually."
+            else ->
+              "GPS unavailable right now. Turn on location permission and retry."
+          }
+        )
+      }
+    }
+  }
+
+  fun buildLiveShareText(): String {
+    val state = _uiState.value
+    val location = currentShareLocation()
+    return buildLiveShareMessageFor(location, state)
+  }
+
+  private fun currentShareLocation(): com.example.domain.model.GeoLocation? {
+    val activeLocation = _uiState.value.activeJourney?.lastLocation?.takeIf { it.isAvailable }
+    return activeLocation ?: EmergencyLocationManager.latestLocation.value?.takeIf { it.isAvailable }
+  }
+
+  private fun buildLiveShareMessageFor(
+    location: com.example.domain.model.GeoLocation?,
+    state: JourneyUiState
+  ): String {
+    val active = state.activeJourney
+    val mode = active?.travelMode ?: state.travelMode
+    val start = active?.startLocation ?: state.startLocation
+    val dest = active?.destination ?: state.destination
+    val trip = if (start.isNotBlank() || dest.isNotBlank()) {
+      "${start.ifBlank { "Current location" }} -> ${dest.ifBlank { "Destination not set" }} (${mode.labelEn})"
+    } else ""
+    return RamisaSafetyEngine.buildLiveLocationShareMessage(
+      location = location,
+      journeySummary = trip,
+      message = "Manual consent-based share from RAMISA journey monitor"
+    )
   }
 
   fun buildShareTripText(): String = buildString {

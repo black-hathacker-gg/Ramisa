@@ -71,4 +71,33 @@ class OlderScreensShowcaseTest {
 
   /** The disguise has to look like an ordinary calculator, so the app puts a plain grey behind it. */
   @Test fun calculator() = shot("a8_calculator") { Box(Modifier.fillMaxSize().background(Color(0xFFF4F4F6))) { MoodTheme(Mood.Plain) { com.example.features.stealth.StealthModeScreen(viewModel(), {}, {}) } } }
+
+  @Test fun emergency_resolves_without_pin_and_resets_active_state() {
+    val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+    com.example.data.repository.AppSessionManager.logout()
+    val vm = com.example.features.emergency.EmergencyViewModel(app)
+    fun idleMain() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+    vm.triggerSos(com.example.domain.model.TriggerType.SOS_BUTTON, "Test note")
+    rule.waitUntil(timeoutMillis = 5_000) {
+      idleMain()
+      vm.uiState.value.emergencyEventId.isNotBlank()
+    }
+
+    vm.showResolveDialog(true)
+    var resolvedCallback = false
+    vm.resolveEmergency { resolvedCallback = true }
+    rule.waitUntil(timeoutMillis = 5_000) {
+      idleMain()
+      resolvedCallback
+    }
+
+    org.junit.Assert.assertFalse(vm.uiState.value.hasSafetyPin)
+    org.junit.Assert.assertEquals("", vm.uiState.value.emergencyEventId)
+    org.junit.Assert.assertEquals(com.example.domain.model.EmergencyStatus.IDLE, vm.uiState.value.status)
+    org.junit.Assert.assertNull(com.example.data.repository.EmergencyRepositoryImpl.shared.activeEmergency.value)
+    val resolvedHistory = com.example.data.repository.EmergencyRepositoryImpl.shared.emergencyHistory.value
+    org.junit.Assert.assertTrue(resolvedHistory.any { it.status == com.example.domain.model.EmergencyStatus.RESOLVED })
+    kotlinx.coroutines.runBlocking { com.example.data.repository.EmergencyRepositoryImpl.shared.clearHistory() }
+  }
 }

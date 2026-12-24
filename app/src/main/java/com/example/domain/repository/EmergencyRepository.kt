@@ -30,6 +30,8 @@ interface EmergencyRepository {
     expectedPin: String
   ): Result<Boolean>
 
+  suspend fun resolveEmergencyWithoutPin(eventId: String): Result<Boolean>
+
   suspend fun triggerTestSos(): Result<EmergencyEvent>
   suspend fun clearHistory(): Boolean
 }

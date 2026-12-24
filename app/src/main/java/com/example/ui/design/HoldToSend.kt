@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.isOutOfBounds
@@ -101,7 +102,7 @@ fun HoldToSend(
           }
           var completed = false
           view.tick(HapticFeedbackConstants.VIRTUAL_KEY)
-          val fill: Job = scope.launch {
+          val fill: Job = scope.launch(UnscaledMotion) {
             val remaining = ((1f - progress.value) * motion.holdToSendMillis).toInt()
             progress.animateTo(1f, tween(remaining, easing = LinearEasing))
             completed = true
@@ -124,7 +125,7 @@ fun HoldToSend(
           }
           scope.launch {
             if (completed) delay(400)
-            progress.animateTo(0f, tween(motion.standard, easing = FastOutSlowInEasing))
+            progress.animateTo(0f, tween(if (motion.enabled) motion.standard else 0, easing = FastOutSlowInEasing))
           }
         }
       }
@@ -149,6 +150,11 @@ private suspend fun AwaitPointerEventScope.holdUntilReleased(down: PointerInputC
     if (change.isOutOfBounds(size, extendedTouchPadding)) return false
     change.consume()
   }
+}
+
+/** Keeps the 1.5 s safety hold unscaled even when system/accessibility animations are turned off. */
+private object UnscaledMotion : MotionDurationScale {
+  override val scaleFactor: Float = 1f
 }
 
 /** Light tick on supported devices; silent where the user disabled touch feedback. */

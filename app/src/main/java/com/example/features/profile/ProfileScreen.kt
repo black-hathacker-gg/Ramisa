@@ -274,7 +274,11 @@ fun ProfileScreen(
             ProfileDetailRow(
               icon = Icons.Default.Lock,
               label = "Emergency Resolution PIN",
-              value = "•••• (4-digit security PIN configured)"
+              value = if (uiState.user.emergencyPin.isNotBlank()) {
+                "•••• (4-digit security PIN configured)"
+              } else {
+                "Not set yet (set one in Settings)"
+              }
             )
 
             ProfileDetailRow(

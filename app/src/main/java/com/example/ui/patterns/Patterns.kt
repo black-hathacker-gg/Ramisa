@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -206,8 +208,8 @@ fun AreYouOkLayout(reason: String, atZero: String, seconds: Int, remaining: Floa
   // Its own sky, because it is also shown in a dialog above other screens.
   Sky(modifier, remember { SkyState(Mood.Ask) }) {
     Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
-      Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(reason, style = MaterialTheme.typography.titleLarge, color = Ramisa.signals.ink2, modifier = Modifier.padding(top = 24.dp))
+      Column(Modifier.statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(reason, style = MaterialTheme.typography.titleLarge, color = Ramisa.signals.ink2, modifier = Modifier.padding(top = 12.dp))
         Text(if (isBangla) "আপনি ঠিক আছেন?" else "Are you OK?", style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
         Row(verticalAlignment = Alignment.CenterVertically) {
           Text(seconds.digits(isBangla), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
@@ -215,10 +217,10 @@ fun AreYouOkLayout(reason: String, atZero: String, seconds: Int, remaining: Floa
           Text(atZero, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         }
         StatusLine(LinkState.Sent, width = 10.dp, progress = remaining)
-        Button(onClick = onOk, shape = MaterialTheme.shapes.extraLarge, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Mood.Ask.ink), modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 150.dp).testTag(okTag)) {
+        Button(onClick = onOk, shape = MaterialTheme.shapes.extraLarge, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Mood.Ask.ink), modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 112.dp).testTag(okTag)) {
           Text(if (isBangla) "আমি ঠিক আছি" else "I’m OK", style = MaterialTheme.typography.displaySmall)
         }
-        Button(onClick = onHelp, shape = MaterialTheme.shapes.extraLarge, colors = ButtonDefaults.buttonColors(containerColor = Alarm, contentColor = Color.White), modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp).testTag(helpTag)) {
+        Button(onClick = onHelp, shape = MaterialTheme.shapes.extraLarge, colors = ButtonDefaults.buttonColors(containerColor = Alarm, contentColor = Color.White), modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp).testTag(helpTag)) {
           Text(if (isBangla) "সাহায্য চাই" else "Get help", style = MaterialTheme.typography.displaySmall)
         }
       }

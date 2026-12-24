@@ -29,13 +29,18 @@ import com.example.ui.theme.Mood
 import com.example.ui.theme.Sky
 import com.example.ui.theme.SkyState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -48,6 +53,7 @@ import com.example.features.auth.WelcomeLayout
 import com.example.features.contacts.CircleLayout
 import com.example.features.emergency.EmergencyLayout
 import com.example.features.emergency.EmergencyUiState
+import com.example.features.emergency.PinSheet
 import com.example.features.home.HomeLayout
 import com.example.features.home.Reach
 import com.example.features.home.Situation
@@ -211,5 +217,72 @@ class DesignShowcaseTest {
     assertEquals("steady hold", 1, sent)
     press(2_000, drift = 80f)
     assertEquals("shaking hold", 2, sent)
+  }
+
+  /** Turning off system animations must never turn the 1.5 s SOS hold into an instant accidental tap. */
+  @Test fun pin_sheet_enables_confirm_when_no_pin_exists_and_requires_digits_when_set() {
+    var confirmed = 0
+    rule.setContent {
+      RamisaTheme {
+        PinSheet(
+          pin = "",
+          error = null,
+          hasPin = false,
+          isBangla = false,
+          onPin = {},
+          onConfirm = { confirmed++ },
+          onDismiss = {}
+        )
+      }
+    }
+    rule.onNodeWithTag("resolve_no_pin_notice").assertExists()
+    rule.onNodeWithTag("dialog_btn_confirm_resolve").assertIsEnabled().performClick()
+    assertEquals(1, confirmed)
+  }
+
+  @Test fun pin_sheet_disables_confirm_until_digits_entered_when_pin_configured() {
+    rule.setContent {
+      RamisaTheme {
+        PinSheet(
+          pin = "",
+          error = null,
+          hasPin = true,
+          isBangla = false,
+          onPin = {},
+          onConfirm = {},
+          onDismiss = {}
+        )
+      }
+    }
+    rule.onNodeWithTag("dialog_btn_confirm_resolve").assertIsNotEnabled()
+  }
+}
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = RobolectricDeviceQualifiers.Pixel7, sdk = [34])
+class HoldToSendZeroScaleTest {
+  @get:Rule val rule = createComposeRule(effectContext = object : MotionDurationScale { override val scaleFactor = 0f })
+
+  @Test fun hold_still_waits_full_duration_when_animations_disabled() {
+    var sent = 0
+    rule.mainClock.autoAdvance = false
+    rule.setContent {
+      RamisaTheme {
+        HoldToSend({ sent++ }, Modifier.testTag("hold_zero"), onTap = {}) { p -> SosSun(p, 240.dp) {} }
+      }
+    }
+    rule.mainClock.advanceTimeBy(100)
+    rule.onNodeWithTag("hold_zero").performTouchInput { down(center) }
+    rule.mainClock.advanceTimeBy(600)
+    rule.onNodeWithTag("hold_zero").performTouchInput { up() }
+    rule.mainClock.advanceTimeBy(500)
+    assertEquals("short tap with animation scale 0 must not send", 0, sent)
+
+    rule.onNodeWithTag("hold_zero").performTouchInput { down(center) }
+    rule.mainClock.advanceTimeBy(1_700)
+    rule.onNodeWithTag("hold_zero").performTouchInput { up() }
+    assertEquals("full hold with animation scale 0 must send", 1, sent)
   }
 }

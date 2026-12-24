@@ -39,6 +39,16 @@ class EmergencyAndContactsUnitTest {
     }
 
     @Test
+    fun resolveWithoutPinMarksEmergencyResolvedWhenNoPinConfigured() = runTest {
+        val repository = EmergencyRepositoryImpl()
+        val event = repository.triggerSos(null, TriggerType.SOS_BUTTON, "", false).getOrThrow()
+        assertTrue(repository.resolveEmergency(event.id, "1234", "").isFailure)
+        assertTrue(repository.resolveEmergencyWithoutPin(event.id).isSuccess)
+        assertNull(repository.activeEmergency.value)
+        assertEquals(EmergencyStatus.RESOLVED, repository.emergencyHistory.value.single().status)
+    }
+
+    @Test
     fun localTestDoesNotClaimDeliveryAndHistoryStartsEmpty() = runTest {
         val repository = EmergencyRepositoryImpl()
         assertTrue(repository.emergencyHistory.value.isEmpty())

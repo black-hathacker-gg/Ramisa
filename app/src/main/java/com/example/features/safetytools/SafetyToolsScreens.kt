@@ -479,8 +479,8 @@ fun DisasterAlertsScreen(
 @Composable
 private fun DisasterAlertCard(alert: DisasterAlert, onClick: () -> Unit) {
   val accent = when (alert.severity) {
-    AlertSeverity.CRITICAL -> MaterialTheme.colorScheme.error
-    AlertSeverity.WARNING -> MaterialTheme.colorScheme.tertiary
+    AlertSeverity.CRITICAL -> Ramisa.signals.alarmInk
+    AlertSeverity.WARNING -> Ramisa.signals.attention
     else -> MaterialTheme.colorScheme.primary
   }
   Card(

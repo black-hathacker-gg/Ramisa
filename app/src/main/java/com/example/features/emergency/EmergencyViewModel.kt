@@ -52,6 +52,7 @@ data class EmergencyUiState(
   val deliveredCount: Int = 0,
   val unknownCount: Int = 0,
   val lastReport: SmsDispatchReport? = null,
+  val hasSafetyPin: Boolean = false,
   val selectedSituation: RamisaSafetyEngine.IncidentSituation? = null,
   val incidentNoteDraft: String = "",
   val incidentSummary: RamisaSafetyEngine.IncidentSummaryResult =
@@ -68,6 +69,14 @@ class EmergencyViewModel(application: Application) : AndroidViewModel(applicatio
 
   init {
     refreshPermissions()
+    viewModelScope.launch {
+      AppSessionManager.currentUser.collect { user ->
+        val pinPresent = !user?.emergencyPin.isNullOrBlank() || runCatching {
+          !db.userDao().getProfileSync()?.emergencyPin.isNullOrBlank()
+        }.getOrDefault(false)
+        _uiState.update { it.copy(hasSafetyPin = pinPresent) }
+      }
+    }
     viewModelScope.launch {
       db.emergencyContactDao().getAllContacts().collect { list ->
         _uiState.update { it.copy(emergencyContacts = list, primaryContact = list.firstOrNull { contact -> contact.callEnabled }) }
@@ -193,19 +202,57 @@ class EmergencyViewModel(application: Application) : AndroidViewModel(applicatio
       _uiState.update { it.copy(elapsedSeconds = it.elapsedSeconds + 1) }
     } }
   }
-  fun showResolveDialog(show: Boolean) { _uiState.update { it.copy(isResolveDialogVisible = show, enteredPin = "", pinErrorMessage = null) } }
+  fun showResolveDialog(show: Boolean) {
+    _uiState.update { it.copy(isResolveDialogVisible = show, enteredPin = "", pinErrorMessage = null) }
+    if (show) {
+      viewModelScope.launch {
+        val hasPin = resolveConfiguredPin().isNotBlank()
+        _uiState.update { it.copy(hasSafetyPin = hasPin) }
+      }
+    }
+  }
   fun onPinEntered(pin: String) { _uiState.update { it.copy(enteredPin = pin, pinErrorMessage = null) } }
   fun resolveEmergency(onResolved: () -> Unit) {
     viewModelScope.launch {
-      val pin = try { db.userDao().getProfileSync()?.toDomain()?.emergencyPin }
-        catch (_: Exception) { null } ?: AppSessionManager.currentUser.value?.emergencyPin.orEmpty()
-      val result = emergencyRepository.resolveEmergency(_uiState.value.emergencyEventId, _uiState.value.enteredPin, pin)
+      val pin = resolveConfiguredPin()
+      _uiState.update { it.copy(hasSafetyPin = pin.isNotBlank()) }
+      val result = if (pin.isBlank()) {
+        emergencyRepository.resolveEmergencyWithoutPin(_uiState.value.emergencyEventId)
+      } else {
+        emergencyRepository.resolveEmergency(_uiState.value.emergencyEventId, _uiState.value.enteredPin, pin)
+      }
       if (result.isSuccess) {
         timerJob?.cancel()
-        _uiState.update { it.copy(status = EmergencyStatus.RESOLVED, isResolveDialogVisible = false) }
+        dispatchJob?.cancel()
+        _uiState.update { current ->
+          val reset = current.copy(
+            status = EmergencyStatus.IDLE,
+            emergencyEventId = "",
+            elapsedSeconds = 0,
+            contactsNotifiedCount = 0,
+            contactedNames = emptyList(),
+            isSmsFallbackQueued = false,
+            enteredPin = "",
+            pinErrorMessage = null,
+            isResolveDialogVisible = false,
+            isSmsSent = false,
+            smsStatusSummary = "No emergency SMS has been sent from this screen.",
+            isDispatching = false,
+            deliveredCount = 0,
+            unknownCount = 0,
+            lastReport = null
+          )
+          reset.copy(incidentSummary = buildSummary(reset))
+        }
         onResolved()
       } else _uiState.update { it.copy(pinErrorMessage = result.exceptionOrNull()?.message ?: "Invalid safety PIN") }
     }
   }
+
+  private suspend fun resolveConfiguredPin(): String = try {
+    db.userDao().getProfileSync()?.toDomain()?.emergencyPin?.takeIf { it.isNotBlank() }
+  } catch (_: Exception) {
+    null
+  } ?: AppSessionManager.currentUser.value?.emergencyPin.orEmpty()
   override fun onCleared() { timerJob?.cancel(); super.onCleared() }
 }

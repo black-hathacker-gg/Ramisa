@@ -228,10 +228,13 @@ fun MoodTheme(mood: Mood = LocalMood.current, content: @Composable () -> Unit) {
       colorScheme = base.copy(
         primary = mood.accent, onPrimary = mood.onAccent, primaryContainer = well, onPrimaryContainer = mood.ink,
         secondary = mood.accent, onSecondary = mood.onAccent, secondaryContainer = if (mood.isDark) mood.ink.copy(alpha = 0.26f) else lerp(mood.mid, Color.White, 0.3f), onSecondaryContainer = mood.ink,
+        tertiary = signals.attention, onTertiary = if (mood.isDark) mood.bottom else Color.White,
+        tertiaryContainer = if (mood.isDark) mood.card else signals.attentionWash, onTertiaryContainer = mood.ink,
         background = Color.Transparent, onBackground = mood.ink, surface = sheet, onSurface = mood.ink,
         surfaceVariant = well, onSurfaceVariant = signals.ink2,
         surfaceContainerLowest = sheet, surfaceContainerLow = sheet, surfaceContainer = sheet, surfaceContainerHigh = sheet, surfaceContainerHighest = well,
         error = signals.alarmInk, onError = if (mood.isDark) mood.bottom else Color.White,
+        errorContainer = if (mood.isDark) mood.card else AlarmWash, onErrorContainer = if (mood.isDark) signals.alarmInk else AlarmDeep,
         outline = mood.ink.copy(alpha = 0.6f), outlineVariant = signals.hairline
       ),
       typography = MaterialTheme.typography, shapes = MaterialTheme.shapes

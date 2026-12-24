@@ -142,7 +142,7 @@ fun EmergencyScreen(
       }
     )
     if (state.isResolveDialogVisible) PinSheet(
-      pin = state.enteredPin, error = state.pinErrorMessage, isBangla = isBangla,
+      pin = state.enteredPin, error = state.pinErrorMessage, hasPin = state.hasSafetyPin, isBangla = isBangla,
       onPin = viewModel::onPinEntered,
       onConfirm = { viewModel.resolveEmergency(onResolveEmergency) },
       onDismiss = { viewModel.showResolveDialog(false) }

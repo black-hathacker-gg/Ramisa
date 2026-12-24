@@ -95,10 +95,10 @@ fun HardwareTriggerScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },

@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,6 +70,7 @@ import com.example.features.firstaid.FirstAidContent
 import com.example.features.firstaid.FirstAidViewModel
 import com.example.features.wellness.WellnessContent
 import com.example.features.wellness.WellnessViewModel
+import com.example.ui.design.FilterChip
 
 private enum class GuideHubTab(val label: String) {
   SAFETY_RIGHTS("Safety & Rights"),
@@ -112,10 +112,10 @@ fun SafetyGuideScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },

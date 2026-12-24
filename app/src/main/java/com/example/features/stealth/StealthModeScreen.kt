@@ -106,10 +106,10 @@ fun StealthModeScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },
@@ -209,7 +209,7 @@ fun StealthModeScreen(
         }
       }
 
-      // Keypad Layout (Pink & White Minimalist Aesthetics)
+      // Keypad Layout (plain grey, so it looks like any other calculator)
       Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -295,15 +295,15 @@ private fun CalcKey(
   testTag: String = ""
 ) {
   val bgColor = when {
-    isPrimary -> PinkPrimary
-    isOperator -> PinkContainer
+    isPrimary -> MaterialTheme.colorScheme.primary
+    isOperator -> MaterialTheme.colorScheme.secondaryContainer
     isSpecial -> MaterialTheme.colorScheme.surfaceVariant
     else -> MaterialTheme.colorScheme.surface
   }
 
   val textColor = when {
     isPrimary -> Color.White
-    isOperator -> PinkPrimaryDark
+    isOperator -> MaterialTheme.colorScheme.onSecondaryContainer
     isSpecial -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> MaterialTheme.colorScheme.onSurface
   }

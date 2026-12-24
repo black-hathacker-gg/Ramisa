@@ -82,15 +82,15 @@ fun HistoryScreen(
         actions = {
           if (uiState.events.isNotEmpty()) {
             IconButton(onClick = { viewModel.clearHistory() }) {
-              Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear History", tint = Color.White)
+              Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear History", tint = MaterialTheme.colorScheme.onBackground)
             }
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },

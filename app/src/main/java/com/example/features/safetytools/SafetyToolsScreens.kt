@@ -1,5 +1,11 @@
 package com.example.features.safetytools
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.ui.patterns.AreYouOkLayout
+import com.example.ui.patterns.MedicalCard
+import com.example.ui.patterns.MedicalCardFace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +38,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -65,6 +70,8 @@ import com.example.domain.model.DisasterType
 import com.example.domain.model.PostIncidentCategory
 import com.example.domain.model.PostIncidentResource
 import com.example.domain.model.UserProfile
+import com.example.ui.design.FilterChip
+import com.example.ui.theme.Ramisa
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -102,26 +109,18 @@ fun MedicalEmergencyModeScreen(
       modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-      Card(Modifier.fillMaxWidth().testTag("card_medical_emergency")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Default.LocalHospital, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-            Text("Show this card to responders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-          }
-          Text("Saved on your device. Works for guests and offline.", style = MaterialTheme.typography.bodySmall)
-          if (state.isLoading) Text("Loading medical profile…", style = MaterialTheme.typography.labelSmall)
-          MedicalRow("Name", state.card.name.ifBlank { "Not set" })
-          MedicalRow("Phone", state.card.phone.ifBlank { "Not set" })
-          MedicalRow("Blood group", state.card.bloodGroup.ifBlank { "Unknown" })
-          MedicalRow("Allergies", state.card.allergies.ifBlank { "None recorded" })
-          MedicalRow("Medications", state.card.medications.ifBlank { "None recorded" })
-          MedicalRow("Medical conditions", state.card.medicalConditions.ifBlank { "None recorded" })
-          MedicalRow("Emergency notes", state.card.emergencyNote.ifBlank { "None recorded" })
-          val guardian = listOf(state.card.guardianName, state.card.guardianPhone)
-            .filter { it.isNotBlank() }.joinToString(" · ")
-          MedicalRow("Guardian", guardian.ifBlank { "Not set" })
-        }
-      }
+      if (state.isLoading) Text("Loading medical profile…", style = MaterialTheme.typography.labelSmall)
+      MedicalCardFace(
+        MedicalCard(
+          name = state.card.name, age = "", bloodGroup = state.card.bloodGroup, allergies = state.card.allergies,
+          medicines = state.card.medications, conditions = state.card.medicalConditions, notes = state.card.emergencyNote
+        ),
+        Modifier.clip(MaterialTheme.shapes.large).testTag("card_medical_emergency")
+      )
+      val guardian = listOf(state.card.guardianName, state.card.guardianPhone).filter { it.isNotBlank() }.joinToString(" · ")
+      MedicalRow("Phone", state.card.phone.ifBlank { "Not set" })
+      MedicalRow("Guardian", guardian.ifBlank { "Not set" })
+      Text("Saved on this phone. Works offline.", style = MaterialTheme.typography.bodySmall)
 
       Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,7 +145,7 @@ fun MedicalEmergencyModeScreen(
         Button(
           onClick = { openDialerSafe(context, "999") },
           modifier = Modifier.weight(1f).testTag("btn_medical_call_999"),
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+          colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm)
         ) {
           Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
           Spacer(Modifier.size(6.dp))
@@ -223,6 +222,8 @@ private fun MedicalRow(label: String, value: String) {
 // Feature 3: AI Crash Detection
 // ---------------------------------------------------------------------------
 
+private const val CRASH_PROMPT_SECONDS = 15f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrashDetectionScreen(
@@ -241,46 +242,21 @@ fun CrashDetectionScreen(
   }
 
   if (state.showConfirmation) {
-    val assessment = state.latestAssessment
-    AlertDialog(
-      onDismissRequest = viewModel::dismissConfirmation,
-      modifier = Modifier.testTag("dialog_crash_confirmation"),
-      title = { Text("Possible crash detected — do you need help?") },
-      text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text(assessment?.reason ?: "Impact-like motion was detected on this device.")
-          assessment?.let {
-            Text(
-              "Impact: %.1f g · Rotation: %.1f rad/s · Post-impact still: %ds".format(
-                Locale.US, it.impactG, it.rotationRadPerSec, (it.postImpactImmobileMs / 1000L).toInt()
-              ),
-              style = MaterialTheme.typography.bodySmall
-            )
-          }
-          Text(
-            "This is a sensor candidate only. Nothing has been sent or called. Confirm only if you need emergency help; otherwise dismiss.",
-            style = MaterialTheme.typography.bodySmall
-          )
-          Text(
-            "Prompt closes in ${state.confirmationSecondsRemaining}s. Expiry does not send SOS.",
-            fontWeight = FontWeight.Bold
-          )
-        }
-      },
-      confirmButton = {
-        Button(
-          onClick = viewModel::confirmOpenSos,
-          modifier = Modifier.testTag("confirm_crash_open_sos"),
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-        ) { Text("Yes, open SOS") }
-      },
-      dismissButton = {
-        TextButton(
-          onClick = viewModel::dismissConfirmation,
-          modifier = Modifier.testTag("dismiss_crash_prompt")
-        ) { Text("I'm safe / Cancel") }
-      }
-    )
+    val isBangla by AppSessionManager.isBanglaLanguage.collectAsState()
+    Dialog(onDismissRequest = viewModel::dismissConfirmation, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+      AreYouOkLayout(
+        reason = if (isBangla) "মনে হলো দুর্ঘটনা হয়েছে।" else "That felt like a crash.",
+        atZero = if (isBangla) "সেকেন্ড পরে এটি বন্ধ হবে। নিজে থেকে কিছু পাঠাবে না।" else "seconds until this closes. Nothing is sent by itself.",
+        seconds = state.confirmationSecondsRemaining,
+        remaining = state.confirmationSecondsRemaining / CRASH_PROMPT_SECONDS,
+        isBangla = isBangla,
+        modifier = Modifier.testTag("dialog_crash_confirmation"),
+        okTag = "dismiss_crash_prompt",
+        helpTag = "confirm_crash_open_sos",
+        onOk = viewModel::dismissConfirmation,
+        onHelp = viewModel::confirmOpenSos
+      )
+    }
   }
 
   Scaffold(
@@ -346,7 +322,7 @@ fun CrashDetectionScreen(
 
       Button(
         onClick = onTriggerSos,
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+        colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm),
         modifier = Modifier.fillMaxWidth().testTag("btn_crash_manual_sos")
       ) { Text("Open Universal SOS manually") }
 
@@ -415,7 +391,7 @@ fun DisasterAlertsScreen(
         actions = {
           if (onOpenSos != null) {
             TextButton(onClick = onOpenSos, modifier = Modifier.testTag("btn_disaster_header_sos")) {
-              Text("SOS", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+              Text("SOS", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
             }
           }
         }
@@ -484,7 +460,7 @@ fun DisasterAlertsScreen(
         Button(
           onClick = { openDialerSafe(context, "999") },
           modifier = Modifier.weight(1f).testTag("btn_disaster_call_999"),
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+          colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm)
         ) {
           Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
           Spacer(Modifier.size(4.dp))
@@ -676,7 +652,7 @@ fun BreakdownAssistanceScreen(
       if (onOpenSos != null) {
         Button(
           onClick = onOpenSos,
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+          colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm),
           modifier = Modifier.fillMaxWidth().testTag("btn_breakdown_open_sos")
         ) { Text("If anyone is hurt or in danger — open SOS") }
       }
@@ -808,7 +784,7 @@ fun MissingPersonScreen(
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
           onClick = { openDialerSafe(context, "999") },
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+          colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm),
           modifier = Modifier.weight(1f).testTag("btn_missing_call_999")
         ) { Text("Call 999") }
         OutlinedButton(
@@ -865,7 +841,7 @@ fun OfflineEmergencyModeScreen(
         onNavigateBack = onNavigateBack,
         actions = {
           TextButton(onClick = onOpenSos, modifier = Modifier.testTag("btn_offline_header_sos")) {
-            Text("SOS", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+            Text("SOS", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
           }
         }
       )
@@ -1001,7 +977,7 @@ fun OfflineEmergencyModeScreen(
 
       Button(
         onClick = onOpenSos,
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+        colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm),
         modifier = Modifier.fillMaxWidth().testTag("btn_offline_open_sos")
       ) { Text("Open Universal SOS (review & confirm)") }
       Spacer(Modifier.height(20.dp))

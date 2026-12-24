@@ -37,7 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +63,8 @@ import androidx.core.content.ContextCompat
 import com.example.core.ai.RamisaSafetyEngine
 import com.example.domain.model.EvidenceType
 import com.example.domain.model.TriggerType
+import com.example.ui.design.FilterChip
+import com.example.ui.theme.Ramisa
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -258,7 +259,7 @@ fun VoiceToReportScreen(
       if (onOpenSos != null) {
         Button(
           onClick = onOpenSos,
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+          colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm),
           modifier = Modifier.fillMaxWidth().testTag("btn_voice_open_sos")
         ) { Text("Open SOS (review before sending)") }
       }
@@ -730,7 +731,7 @@ fun IncidentClassifierScreen(
       if (onOpenSos != null) {
         Button(
           onClick = onOpenSos,
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+          colors = ButtonDefaults.buttonColors(containerColor = Ramisa.signals.alarm, contentColor = Ramisa.signals.onAlarm),
           modifier = Modifier.fillMaxWidth().testTag("btn_classifier_open_sos")
         ) { Text("Open SOS with this context") }
       }

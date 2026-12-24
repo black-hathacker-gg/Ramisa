@@ -111,10 +111,10 @@ fun MeshNetworkScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },
@@ -350,11 +350,12 @@ fun MeshPeerCard(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Column {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
               text = peer.alias,
-              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+              modifier = Modifier.weight(1f, fill = false)
             )
             if (peer.isTrustedGuardian) {
               Spacer(modifier = Modifier.width(6.dp))
@@ -364,6 +365,7 @@ fun MeshPeerCard(
               ) {
                 Text(
                   text = "GUARDIAN",
+                  softWrap = false,
                   style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
                   color = SafeGreenDark,
                   modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)

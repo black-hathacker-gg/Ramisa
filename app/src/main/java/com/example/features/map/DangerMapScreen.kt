@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -70,9 +69,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.location.EmergencyLocationManager
 import com.example.domain.model.HazardCategory
 import com.example.domain.model.HazardReport
+import com.example.ui.design.StatusLine
+import com.example.ui.design.LinkState
+import com.example.ui.theme.Ramisa
 import com.example.domain.model.HazardVerificationStatus
 import com.example.features.places.SafePlacesContent
 import com.example.features.places.SafePlacesViewModel
+import com.example.ui.design.FilterChip
 import kotlinx.coroutines.launch
 import org.maplibre.android.geometry.LatLng
 
@@ -538,6 +541,13 @@ private fun HazardDetailsCard(
       if (report.areaName.isNotBlank()) Text(report.areaName)
       distance?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
       Text(report.observation, style = MaterialTheme.typography.bodyMedium)
+      // The line shortens as the report ages; dashes mean nobody else has confirmed it.
+      val lifetime = (report.expiresAtMillis - report.reportedAtMillis).coerceAtLeast(1L)
+      StatusLine(
+        if (report.verificationStatus == HazardVerificationStatus.COMMUNITY_CONFIRMED) LinkState.Sent else LinkState.Waiting,
+        color = Ramisa.signals.attention,
+        progress = ((report.expiresAtMillis - nowMillis).toFloat() / lifetime).coerceIn(0f, 1f)
+      )
       Text(
         "Confirmations: ${report.confirmationsCount} · Auto-expires in ${report.remainingHours(nowMillis)}h",
         style = MaterialTheme.typography.bodySmall,

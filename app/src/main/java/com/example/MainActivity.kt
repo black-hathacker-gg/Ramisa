@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    com.example.ui.theme.ColorChoice.load(applicationContext)
     
     // Ask for SMS, location and microphone access only from the feature the user starts.
     com.example.core.sms.EmergencySmsDispatcher.initialize(applicationContext)

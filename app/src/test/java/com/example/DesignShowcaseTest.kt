@@ -80,11 +80,11 @@ import org.robolectric.annotation.GraphicsMode
 class DesignShowcaseTest {
   @get:Rule val rule = createComposeRule()
 
-  private fun shot(name: String, dark: Boolean = false, fontScale: Float = 1f, mood: Mood = Mood.Rani, content: @Composable () -> Unit) {
+  private fun shot(name: String, dark: Boolean = false, fontScale: Float = 1f, mood: Mood = Mood.Rani, hold: Float = 0f, content: @Composable () -> Unit) {
     rule.mainClock.autoAdvance = false
     rule.setContent {
       val d = LocalDensity.current
-      CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) { RamisaTheme(darkTheme = dark) { Sky(state = remember { SkyState(mood) }) { content() } } }
+      CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) { RamisaTheme(darkTheme = dark) { Sky(state = remember { SkyState(mood).apply { this.hold = hold } }) { content() } } }
     }
     rule.mainClock.advanceTimeBy(1_600)
     rule.onRoot().captureRoboImage("build/showcase/$name.png")
@@ -136,7 +136,7 @@ class DesignShowcaseTest {
       lastReport = SmsDispatchReport(3, 3, names, emptyList(), "", true, eventId = "SOS-1", deliveredCount = 3, recipientReports = allDelivered())
     ))
   }
-  @Test fun home_holding() = shot("14_home_holding", mood = Mood.Alarm) { shell("home") { HomeLayout(false, Reach(names), situations, previewHold = 0.55f) } }
+  @Test fun home_holding() = shot("14_home_holding", hold = 0.55f) { shell("home") { HomeLayout(false, Reach(names), situations, previewHold = 0.55f) } }
 
   @Test fun welcome() = shot("20_welcome") { WelcomeLayout(isBangla = false, onLanguage = {}) }
   @Test fun welcome_bangla() = shot("21_welcome_bangla") { WelcomeLayout(isBangla = true, onLanguage = {}) }

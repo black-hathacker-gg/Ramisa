@@ -245,10 +245,9 @@ const sky=Array.from({length:34},(_,i)=>({x:Math.abs(Math.sin(i*91.7)*437.5)%1,y
 const drawSky=t=>{for(const s of sky){cx.fillStyle=`rgba(255,255,255,${calm?.6:.3+.6*(.5+.5*Math.sin(t*1.5+s.p))})`;spark(cx,s.x*W,s.y*Hh,s.s)}
  if(calm)return;if(t>nextShoot){shoot={t,x:W*(.35+Math.random()*.6),y:30+Math.random()*90};nextShoot=t+5+Math.random()*5}
  if(shoot){const u=(t-shoot.t)/.9;if(u>1)shoot=null;else{const x=shoot.x-u*210,y=shoot.y+u*105,l=70*Math.sin(u*3.14),g=cx.createLinearGradient(x,y,x+l,y-l/2);g.addColorStop(0,`rgba(255,255,255,${.95*(1-u)})`);g.addColorStop(1,'rgba(255,255,255,0)');cx.strokeStyle=g;cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+l,y-l/2);cx.stroke()}}};
-const glass=(pt,f,col,tk,al,ink)=>{const N=84,a0=-1.5708,n=Math.round(N*f);cx.lineCap='butt';for(let j=n;j<N;j+=3){const q=pt(a0+j/N*6.2832);cx.fillStyle=css(ink,.4*al);disc(cx,q[0],q[1],1.9);cx.fill()}
- cx.globalAlpha=al;for(let j=0;j<n;j++){const a=a0+j/N*6.2832,A=pt(a),B=pt(a0+Math.min(n,j+1.35)/N*6.2832),s=(Math.cos(a+2.25)+1)/2,hi=Math.pow(Math.max(0,Math.cos(a+2.25)),9)+.7*Math.pow(Math.max(0,Math.cos(a-.9)),14),L=(w,c,o=0)=>{cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.moveTo(A[0]+o,A[1]+o);cx.lineTo(B[0]+o,B[1]+o);cx.stroke()};
-  L(tk,css(lerp3(col,[40,0,30],.42-s*.16)));L(tk*.74,css(lerp3(lerp3(col,[60,0,40],.2),lerp3(col,WH,.34),clamp(s*.75+.12))));L(tk*.3,css(lerp3(col,WH,.3+s*.35)),-tk*.13);if(hi>.06)L(tk*.2,`rgba(255,255,255,${clamp(hi)})`,-tk*.18);
-  if(j%7===0){cx.fillStyle='rgba(255,236,178,.85)';disc(cx,(A[0]+B[0])/2,(A[1]+B[1])/2,tk*.14);cx.fill()}}cx.globalAlpha=1};
+/* a plain line that closes clockwise from the top; what is left shows as a faint thin circle */
+const lap=(pt,f,col,al)=>{const a0=-1.5708,line=(to,w,c)=>{const n=Math.max(2,Math.ceil(96*to));cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap=cx.lineJoin='round';cx.beginPath();for(let j=0;j<=n;j++){const q=pt(a0+j/n*to*6.2832);j?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}cx.stroke()},c=lerp3(col,WH,.35);
+ line(1,1.6,css(lerp3(col,WH,.55),.5*al));if(f>.002){line(f,11,css(c,.22*al));line(f,4,css(c,al))}};
 const drawPlanets=(t,dt)=>{for(const c of [cx,fx]){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh)}beads=[];if(S.at==='calc'){G.r=0;return}
  const el=view.querySelector('[data-rings]');let tx=G.x,ty=G.y,tr=0;
  if(el){drawSky(t);tx=el.offsetLeft+el.offsetWidth/2;ty=el.offsetTop+el.offsetHeight/2-view.scrollTop;tr=Math.min(W/2-28,el.offsetHeight*.56)}
@@ -276,8 +275,8 @@ const drawPlanets=(t,dt)=>{for(const c of [cx,fx]){c.setTransform(dpr,0,0,dpr,0,
   const rt=n<2?.8:inner+(1-inner)*i/(n-1);o.r=o.r===undefined||calm?rt:o.r+(rt-o.r)*(1-Math.exp(-dt*5));const r=R0*o.r*(1-hh*.09),roll=(-.2+clamp(G.sx*.7,-.12,.35)+(i-1)*.05)*(1-hh),cr=Math.cos(roll),sr=Math.sin(roll);
   const pt=a=>{const x=r*Math.cos(a),y=r*Math.sin(a)*k1;return [sx0+x*cr-y*sr,sy0+x*sr+y*cr,Math.sin(a)]};
   let col=lerp3(hex(COL[p.k%5]),GO,o.g);if(sos||hp>0)col=lerp3(col,WH,.14*(1-o.g));
-  /* holding SOS: orbits straighten into glass rings that close one by one, each planet riding the tip */
-  if(hp>0&&p.on)o.c=clamp(hp*n-i);else if(hp===0&&G.h===0)o.c=0;if(hh>0&&p.on){const c=o.c||0,T=-1.5708+c*6.2832,d=((T-o.a)%6.2832+9.4248)%6.2832-3.1416;if(hp>0)o.a+=d*hh;glass(pt,c,col,Math.min(R0*.085,gap*.5,15),hh,ink)}
+  /* holding SOS: orbits straighten, then each planet goes round once, one after another, drawing its line closed */
+  if(hp>0&&p.on)o.c=clamp(hp*n-i);else if(hp===0&&G.h===0)o.c=0;if(hh>0&&p.on){const c=o.c||0,T=-1.5708+c*6.2832,d=((T-o.a)%6.2832+9.4248)%6.2832-3.1416;if(hp>0)o.a+=d*hh;lap(pt,c,col,hh)}
   if(hh<1||!p.on){cx.globalAlpha=p.on?1-hh:1;
   /* path: dots when nobody is there, a faint line plus the planet's tail when they are */
   if(o.l<.5){for(let j=0;j<44;j++){const q=pt(j/44*6.2832);cx.fillStyle=css(ink,st==='fail'?.75:.4);disc(cx,q[0],q[1],st==='fail'?2.3:1.7);cx.fill()}}

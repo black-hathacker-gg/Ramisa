@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -57,8 +58,6 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 
@@ -170,8 +169,8 @@ private fun tipAngle(hold: Float, index: Int, count: Int) = TOP + ringFill(hold,
  * The people who will be alerted, as planets around whatever [core] holds.
  *
  * Swirl or flick to spin them; press and hold the orbits to make them race. Both are only for fun
- * and never send anything. While [hold] runs from 0 to 1 the orbits straighten into glass rings that
- * close one by one, so the person can see how much longer to keep holding.
+ * and never send anything. While [hold] runs from 0 to 1 the orbits straighten and each
+ * planet goes round once, one after another, drawing its line closed, so the person can see how much longer to keep holding.
  */
 @Composable
 fun PlanetSystem(
@@ -313,7 +312,7 @@ private fun DrawScope.scene(
         drawPath(path, lerp(color, Color.White, 0.55f), alpha = 0.6f * soft, style = Stroke(1.6f * u))
         tail(::at, angle, b.tail, color, pr, o, b.lit * soft)
       }
-      if (on && flat > 0f) glassRing(::at, fill, color, min(full * 0.085f, min(gap * 0.5f, 15 * u)), flat, ink)
+      if (on && flat > 0f) lap(::at, fill, color, flat)
     }
     Placed(i, at(angle), sin(angle), color)
   }
@@ -401,23 +400,18 @@ private fun DrawScope.tail(at: (Float) -> Offset, head: Float, length: Float, co
   drawPath(path, ShaderBrush(sweep), alpha = alpha)
 }
 
-/** A glossy glass ring drawn clockwise from the top. What is still missing stays dotted. */
-private fun DrawScope.glassRing(at: (Float) -> Offset, fill: Float, color: Color, w: Float, alpha: Float, ink: Color) {
-  val n = 84
-  val done = (n * fill).roundToInt()
-  for (j in done until n step 3) drawCircle(ink, 1.9f * density, at(TOP + j / n.toFloat() * TAU), alpha = 0.4f * alpha)
-  for (j in 0 until done) {
-    val a = TOP + j / n.toFloat() * TAU
-    val p = at(a); val q = at(TOP + min(done.toFloat(), j + 1.35f) / n * TAU)
-    val s = (cos(a + 2.25f) + 1) / 2
-    val shine = (max(0f, cos(a + 2.25f)).pow(9) + 0.7f * max(0f, cos(a - 0.9f)).pow(14)).coerceIn(0f, 1f)
-    fun stroke(c: Color, width: Float, shift: Float = 0f, al: Float = 1f) = drawLine(c, p + Offset(shift, shift), q + Offset(shift, shift), width, alpha = al * alpha)
-    stroke(lerp(color, Color(0xFF28001E), 0.42f - s * 0.16f), w)
-    stroke(lerp(lerp(color, Color(0xFF3C0028), 0.2f), lerp(color, Color.White, 0.34f), (s * 0.75f + 0.12f).coerceIn(0f, 1f)), w * 0.74f)
-    stroke(lerp(color, Color.White, 0.3f + s * 0.35f), w * 0.3f, -w * 0.13f)
-    if (shine > 0.06f) stroke(Color.White, w * 0.2f, -w * 0.18f, shine)
-    if (j % 7 == 0) drawCircle(Color(0xFFFFECB2), w * 0.14f, (p + q) / 2f, alpha = 0.85f * alpha)
+/** A plain line that closes clockwise from the top. What is still missing shows as a faint thin circle. */
+private fun DrawScope.lap(at: (Float) -> Offset, fill: Float, color: Color, alpha: Float) {
+  fun line(to: Float, width: Float, c: Color, a: Float) {
+    val n = max(2, ceil(96 * to).toInt())
+    val path = Path().apply { for (j in 0..n) { val q = at(TOP + j / n.toFloat() * to * TAU); if (j == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }
+    drawPath(path, c, alpha = a * alpha, style = Stroke(width * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
   }
+  line(1f, 1.6f, lerp(color, Color.White, 0.55f), 0.5f)
+  if (fill <= 0.002f) return
+  val c = lerp(color, Color.White, 0.35f)
+  line(fill, 11f, c, 0.22f)
+  line(fill, 4f, c, 1f)
 }
 
 private fun DrawScope.ghost(at: Offset, r: Float, ink: Color, alpha: Float) {

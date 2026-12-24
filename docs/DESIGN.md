@@ -21,7 +21,7 @@ When everyone has the message, the planets line up and the red sky settles into 
 
 ## Holding SOS
 
-Hold for 1.5 s to send. The orbits flatten into glass rings that close one by one, each with its planet on the tip, so it is clear how much longer to hold. The sky turns red with it. A tap, an early release or sliding off sends nothing.
+Hold for 1.5 s to send. The orbits straighten, then each planet goes round once, one after another, drawing its line closed behind it, so it is clear how much longer to hold. The sky turns red with it. A tap, an early release or sliding off sends nothing.
 
 Swirling, flicking or pressing the orbits makes the planets race. That is only for fun and can never send. With animations turned off in the phone's settings, nothing moves.
 

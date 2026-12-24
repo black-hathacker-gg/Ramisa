@@ -123,10 +123,10 @@ fun LockScreenSosScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },
@@ -344,7 +344,7 @@ fun LockScreenSosScreen(
                         .height(42.dp)
                         .testTag("btn_simulated_call_999"),
                       shape = RoundedCornerShape(10.dp),
-                      colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                     ) {
                       Icon(imageVector = Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(14.dp))
                       Spacer(modifier = Modifier.width(4.dp))

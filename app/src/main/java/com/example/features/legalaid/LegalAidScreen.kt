@@ -97,7 +97,7 @@ fun LegalAidScreen(
             Text(
               text = "Bangladesh Police GD & Cyber Harassment Drafter",
               style = MaterialTheme.typography.bodySmall,
-              color = Color.White.copy(alpha = 0.85f)
+              color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
         },
@@ -107,9 +107,9 @@ fun LegalAidScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },

@@ -40,7 +40,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.location.EmergencyLocationManager
 import com.example.domain.model.TravelMode
+import com.example.ui.design.FilterChip
 import com.example.ui.theme.SafeGreenContainer
 import com.example.ui.theme.SafeGreenDark
 import com.example.ui.theme.SafeGreenPrimary
@@ -131,15 +131,15 @@ fun SafeJourneyScreen(
         actions = {
           if (onTriggerSos != null) {
             TextButton(onClick = onTriggerSos, modifier = Modifier.testTag("btn_journey_header_sos")) {
-              Text("SOS", color = Color.White, fontWeight = FontWeight.Bold)
+              Text("SOS", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
             }
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },
@@ -465,8 +465,8 @@ fun SafeJourneyScreen(
             onClick = { viewModel.onTravelModeSelected(mode) },
             label = { Text(mode.labelEn, fontSize = 12.sp) },
             colors = FilterChipDefaults.filterChipColors(
-              selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-              selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+              selectedContainerColor = MaterialTheme.colorScheme.primary,
+              selectedLabelColor = MaterialTheme.colorScheme.onPrimary
             )
           )
         }

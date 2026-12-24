@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.Ramisa
 
 @Composable
 fun SafetyActionRow(
@@ -42,21 +43,12 @@ fun SafetyActionRow(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp)
   ) {
-    Surface(
-      modifier = Modifier.size(38.dp),
-      shape = RoundedCornerShape(10.dp),
-      color = iconColor.copy(alpha = 0.09f),
-      contentColor = iconColor
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
-      }
-    }
+    Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
     Column(
       modifier = Modifier.weight(1f),
       verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-      Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      Text(title, style = MaterialTheme.typography.titleSmall)
       if (subtitle != null) {
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
@@ -65,8 +57,8 @@ fun SafetyActionRow(
       Icon(
         Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(18.dp)
+        tint = Ramisa.signals.ink3,
+        modifier = Modifier.size(20.dp)
       )
     }
   }

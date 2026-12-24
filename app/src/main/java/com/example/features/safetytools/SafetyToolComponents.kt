@@ -19,7 +19,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 
@@ -42,7 +41,7 @@ fun SafetyToolTopBar(
           Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.85f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
           )
         }
       }
@@ -54,10 +53,10 @@ fun SafetyToolTopBar(
     },
     actions = actions,
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.primary,
-      titleContentColor = Color.White,
-      navigationIconContentColor = Color.White,
-      actionIconContentColor = Color.White
+      containerColor = MaterialTheme.colorScheme.background,
+      titleContentColor = MaterialTheme.colorScheme.onBackground,
+      navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+      actionIconContentColor = MaterialTheme.colorScheme.onBackground
     )
   )
 }

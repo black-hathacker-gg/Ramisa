@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
@@ -46,7 +47,6 @@ import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,8 +74,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.navigation.Screen
 import com.example.data.repository.AppSessionManager
+import com.example.ui.design.SoftDivider
 import com.example.ui.components.SafetyActionRow
 import com.example.ui.components.SafetyToolDetailsSheet
+import com.example.ui.design.FilterChip
 import kotlinx.coroutines.launch
 
 private data class ToolText(val english: String, val bangla: String) {
@@ -86,7 +88,7 @@ private enum class ToolGroup(val label: ToolText) {
   EVERYDAY(ToolText("Journeys & checks", "যাত্রা ও চেক-ইন")),
   PROTECTION(ToolText("Protection", "সুরক্ষা")),
   SUPPORT(ToolText("Maps, guides & support", "মানচিত্র, গাইড ও সহায়তা")),
-  SAFETY_AI(ToolText("Emergency & AI helpers", "জরুরি ও এআই সহায়ক"))
+  SAFETY_AI(ToolText("In an emergency, and after", "জরুরি মুহূর্তে ও পরে"))
 }
 
 private data class SafetyTool(
@@ -247,13 +249,9 @@ fun ToolsHubScreen(onNavigate: (Screen) -> Unit, onTriggerSos: () -> Unit) {
         ) {
           Text(
             text = if (isBangla) "নিরাপত্তা টুল" else "Safety tools",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.weight(1f).semantics { heading() }
           )
-          FilledTonalButton(onClick = onTriggerSos, modifier = Modifier.testTag("tools_sos")) {
-            Text("SOS", fontWeight = FontWeight.SemiBold)
-          }
         }
         OutlinedTextField(
           value = query,
@@ -275,7 +273,7 @@ fun ToolsHubScreen(onNavigate: (Screen) -> Unit, onTriggerSos: () -> Unit) {
             }
           },
           modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).testTag("search_tools"),
-          shape = RoundedCornerShape(14.dp),
+          shape = MaterialTheme.shapes.medium,
           singleLine = true,
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
           keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() })
@@ -317,17 +315,13 @@ fun ToolsHubScreen(onNavigate: (Screen) -> Unit, onTriggerSos: () -> Unit) {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                   text = group.label.text(isBangla),
-                  style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.SemiBold
+                  style = MaterialTheme.typography.headlineSmall,
+                  modifier = Modifier.padding(top = 10.dp).semantics { heading() }
                 )
-                Surface(
-                  modifier = Modifier.fillMaxWidth(),
-                  shape = RoundedCornerShape(16.dp),
-                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
+                Column {
                   Column {
                     tools.forEachIndexed { index, tool ->
-                      if (index > 0) HorizontalDivider()
+                      if (index > 0) SoftDivider()
                       Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -335,6 +329,7 @@ fun ToolsHubScreen(onNavigate: (Screen) -> Unit, onTriggerSos: () -> Unit) {
                         SafetyActionRow(
                           title = tool.title.text(isBangla),
                           icon = tool.icon,
+                          showArrow = false,
                           onClick = {
                             dismissKeyboard()
                             onNavigate(tool.route)
@@ -346,7 +341,8 @@ fun ToolsHubScreen(onNavigate: (Screen) -> Unit, onTriggerSos: () -> Unit) {
                           modifier = Modifier.padding(end = 4.dp).testTag("details_${tool.route.route}")
                         ) {
                           Icon(
-                            Icons.Default.Info,
+                            Icons.Outlined.Info,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             contentDescription = if (isBangla) "${tool.title.bangla}: বিস্তারিত"
                               else "${tool.title.english} details"
                           )

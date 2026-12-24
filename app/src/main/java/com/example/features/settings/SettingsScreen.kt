@@ -1,5 +1,7 @@
 package com.example.features.settings
 
+import com.example.ui.design.ColorPicker
+import com.example.ui.theme.ColorChoice
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,7 +30,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +60,7 @@ import com.example.BuildConfig
 import com.example.core.utils.BangladeshHotlines
 import com.example.data.repository.AppSessionManager
 import com.example.ui.components.SafetyActionRow
+import com.example.ui.design.FilterChip
 
 @Composable
 fun SettingsScreen(
@@ -103,6 +105,10 @@ fun SettingsScreen(
           style = MaterialTheme.typography.headlineMedium,
           fontWeight = FontWeight.SemiBold
         )
+        val own by ColorChoice.current.collectAsStateWithLifecycle()
+        SettingsGroup(title = if (isBangla) "আমার রঙ" else "My colour") {
+          ColorPicker(own, isBangla, Modifier.padding(vertical = 10.dp)) { ColorChoice.pick(context, it) }
+        }
         SettingsGroup(title = if (isBangla) "প্রোফাইল ও ভাষা" else "Profile & language") {
           SafetyActionRow(
             title = currentUser?.name?.takeIf { it.isNotBlank() } ?: if (isBangla) "নিরাপত্তা প্রোফাইল" else "Safety profile",

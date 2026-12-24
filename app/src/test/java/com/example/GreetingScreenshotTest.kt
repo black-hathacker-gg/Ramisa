@@ -24,7 +24,7 @@ class GreetingScreenshotTest {
   @Test
   fun home_screenshot() {
     composeTestRule.setContent {
-      RamisaTheme {
+      RamisaTheme { com.example.ui.theme.Sky {
         HomeScreen(
           viewModel = HomeViewModel(),
           onNavigateToSafeJourney = {},
@@ -32,7 +32,7 @@ class GreetingScreenshotTest {
           onNavigateToHistory = {},
           onTriggerSos = {}
         )
-      }
+      } }
     }
 
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/greeting.png")

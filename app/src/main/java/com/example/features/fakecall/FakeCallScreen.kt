@@ -48,7 +48,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Brush
 import com.example.domain.model.FakeCallerProfile
+import com.example.ui.design.FilterChip
 import com.example.ui.theme.PinkBorderSubtle
 import com.example.ui.theme.PinkContainer
 import com.example.ui.theme.PinkPrimary
@@ -135,10 +135,10 @@ fun FakeCallScreen(
               }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              titleContentColor = Color.White,
-              navigationIconContentColor = Color.White,
-              actionIconContentColor = Color.White
+              containerColor = MaterialTheme.colorScheme.background,
+              titleContentColor = MaterialTheme.colorScheme.onBackground,
+              navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+              actionIconContentColor = MaterialTheme.colorScheme.onBackground
             )
           )
         },
@@ -293,8 +293,8 @@ fun FakeCallScreen(
                 onClick = { viewModel.setDelaySeconds(secs) },
                 label = { Text(label, fontSize = 12.sp) },
                 colors = FilterChipDefaults.filterChipColors(
-                  selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                  selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                  selectedContainerColor = MaterialTheme.colorScheme.primary,
+                  selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier.testTag("delay_chip_$secs")
               )

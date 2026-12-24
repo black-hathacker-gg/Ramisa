@@ -1,5 +1,23 @@
 package com.example.core.navigation
 
+import androidx.compose.runtime.remember
+import com.example.ui.theme.ColorChoice
+import com.example.ui.theme.LocalMood
+import com.example.ui.theme.Mood
+import com.example.ui.theme.MoodTheme
+import com.example.ui.theme.Sky
+import com.example.ui.theme.SkyState
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.core.content.ContextCompat
+import com.example.ui.design.DockItem
+import androidx.compose.foundation.background
+import com.example.ui.design.SosDock
+import com.example.ui.design.SystemBarIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -110,10 +128,21 @@ fun RamisaNavGraph(
   val isBangla by AppSessionManager.isBanglaLanguage.collectAsStateWithLifecycle()
 
 
+  val emergencyState by emergencyViewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+
+  fun quickExit() {
+    // Swap to the calculator and drop the back stack, so "back" can't reveal the app.
+    navController.navigate(Screen.StealthMode.route) {
+      popUpTo(0) { inclusive = true }
+      launchSingleTop = true
+    }
+  }
+
   val currentBackStackEntry by navController.currentBackStackEntryAsState()
   val currentRoute = currentBackStackEntry?.destination?.route
 
-  val showBottomBar = primaryDestinations.any { it.screen.route == currentRoute }
+  val showBottomBar = currentRoute == Screen.Settings.route || primaryDestinations.any { it.screen.route == currentRoute }
 
   fun navigateToPrimary(screen: Screen) {
     if (currentRoute == screen.route) return
@@ -124,35 +153,43 @@ fun RamisaNavGraph(
     }
   }
 
+  // The completed hold is the confirmation. If sending can't work, the SOS screen says why.
+  fun sendSos() {
+    val hasRecipients = emergencyState.emergencyContacts.any { it.smsEnabled }
+    val hasSms = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+    if (hasRecipients && hasSms) emergencyViewModel.triggerSos(note = emergencyState.incidentSummary.conciseSmsSummary, autoCall = false)
+    navController.navigate(Screen.Emergency.route) { launchSingleTop = true }
+  }
+
+  val own by ColorChoice.current.collectAsStateWithLifecycle()
+  val sky = remember { SkyState(own.mood) }
+  // Home, Welcome and SOS choose their own mood. Everywhere else it follows the situation.
+  LaunchedEffect(currentRoute, own) { moodFor(currentRoute, own.mood)?.let { sky.mood = it } }
+
+  Sky(modifier, sky) {
   Scaffold(
-    modifier = modifier,
+    containerColor = Color.Transparent,
+    contentColor = MaterialTheme.colorScheme.onBackground,
     bottomBar = {
       if (showBottomBar) {
-        Column {
-          HorizontalDivider()
-          NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp
-          ) {
-            primaryDestinations.forEach { destination ->
-              NavigationBarItem(
-                icon = { Icon(destination.icon, contentDescription = null) },
-                label = { Text(if (isBangla) destination.banglaLabel else destination.label) },
-                selected = currentRoute == destination.screen.route,
-                onClick = { navigateToPrimary(destination.screen) },
-                colors = NavigationBarItemDefaults.colors(
-                  selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                  selectedTextColor = MaterialTheme.colorScheme.primary,
-                  indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                )
-              )
-            }
-          }
-        }
+        SosDock(
+          items = primaryDestinations.map { DockItem(it.screen.route, if (isBangla) it.banglaLabel else it.label, it.icon, it.selectedIcon) },
+          selectedKey = currentRoute,
+          onSelect = { item -> primaryDestinations.firstOrNull { it.screen.route == item.key }?.let { navigateToPrimary(it.screen) } },
+          onSosTap = { navController.navigate(Screen.Emergency.route) { launchSingleTop = true } },
+          onSosHold = ::sendSos,
+          showSos = currentRoute != Screen.Home.route,
+          sosLabel = if (isBangla) "SOS পাতা খুলুন" else "Open SOS",
+          sosHoldLabel = if (isBangla) "SOS পাঠাতে চেপে ধরুন" else "Hold to send SOS"
+        )
       }
     }
   ) { innerPadding ->
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Hidden means hidden: no gradient may show around the calculator.
+    val disguised = currentRoute == Screen.StealthMode.route
+    val light = LocalMood.current.isDark && !disguised
+    SystemBarIcons(lightStatus = light, lightNavigation = light)
+    Box(modifier = Modifier.fillMaxSize().background(if (disguised) Disguise else Color.Transparent)) {
       NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -206,6 +243,12 @@ fun RamisaNavGraph(
           onNavigateToThreatGuard = { navController.navigate(Screen.ThreatGuard.route) },
           onNavigateToCyberGuard = { navController.navigate(Screen.CyberCrimeSupport.route) },
           onNavigateToTools = { navigateToPrimary(Screen.ToolsHub) },
+          onQuickExit = ::quickExit,
+          onNavigateToBreakdown = { navController.navigate(Screen.BreakdownAssistance.route) },
+          onNavigateToMissingPerson = { navController.navigate(Screen.MissingPerson.route) },
+          onNavigateToPostIncident = { navController.navigate(Screen.PostIncident.route) },
+          onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+          onSendSos = ::sendSos,
           onTriggerSos = { navController.navigate(Screen.Emergency.route) }
         )
       }
@@ -374,23 +417,25 @@ fun RamisaNavGraph(
 
       // 19. Stealth Calculator Mode
       composable(Screen.StealthMode.route) {
-        StealthModeScreen(
-          viewModel = androidx.lifecycle.viewmodel.compose.viewModel<StealthModeViewModel>(),
-          onTriggerSilentSos = {
-            navController.navigate(Screen.Emergency.route)
-          },
-          onExitStealthToHome = {
-            val target = if (com.example.data.repository.AppSessionManager.currentUser.value == null) {
-              Screen.Welcome.route
-            } else {
-              Screen.Home.route
+        MoodTheme(Mood.Plain) {
+          StealthModeScreen(
+            viewModel = androidx.lifecycle.viewmodel.compose.viewModel<StealthModeViewModel>(),
+            onTriggerSilentSos = {
+              navController.navigate(Screen.Emergency.route)
+            },
+            onExitStealthToHome = {
+              val target = if (com.example.data.repository.AppSessionManager.currentUser.value == null) {
+                Screen.Welcome.route
+              } else {
+                Screen.Home.route
+              }
+              navController.navigate(target) {
+                popUpTo(Screen.StealthMode.route) { inclusive = true }
+                launchSingleTop = true
+              }
             }
-            navController.navigate(target) {
-              popUpTo(Screen.StealthMode.route) { inclusive = true }
-              launchSingleTop = true
-            }
-          }
-        )
+          )
+        }
       }
 
       // 20. Siren & Strobe Alarm
@@ -582,17 +627,34 @@ fun RamisaNavGraph(
     )
   }
   }
+  }
+}
+
+private val Disguise = Color(0xFFF4F4F6)
+
+/** Colour follows the situation. Null means the screen decides for itself. */
+private fun moodFor(route: String?, own: Mood): Mood? = when (route) {
+  null, Screen.Home.route, Screen.Welcome.route, Screen.Emergency.route -> null
+  Screen.EmergencyContacts.route, Screen.ToolsHub.route, Screen.Settings.route -> own
+  Screen.SafeJourney.route -> Mood.Way.quiet()
+  Screen.SafetyTimer.route, Screen.FakeCall.route -> Mood.Beguni.quiet()
+  Screen.CyberCrimeSupport.route, Screen.EvidenceAnalyzer.route -> Mood.Need.quiet()
+  Screen.DisasterAlerts.route, Screen.DangerMap.route, Screen.BreakdownAssistance.route -> Mood.Flood.quiet()
+  Screen.MissingPerson.route -> Mood.Ask.quiet()
+  Screen.PostIncident.route -> Mood.Safe.quiet()
+  else -> own.quiet()
 }
 
 private data class PrimaryDestination(
   val screen: Screen,
   val icon: ImageVector,
+  val selectedIcon: ImageVector,
   val label: String,
   val banglaLabel: String
 )
 
 private val primaryDestinations = listOf(
-  PrimaryDestination(Screen.Home, Icons.Default.Home, "Home", "হোম"),
-  PrimaryDestination(Screen.ToolsHub, Icons.Default.GridView, "Tools", "টুল"),
-  PrimaryDestination(Screen.Settings, Icons.Default.Settings, "Settings", "সেটিংস")
+  PrimaryDestination(Screen.Home, Icons.Outlined.Home, Icons.Filled.Home, "Home", "হোম"),
+  PrimaryDestination(Screen.EmergencyContacts, Icons.Outlined.Group, Icons.Filled.Group, "People", "মানুষ"),
+  PrimaryDestination(Screen.ToolsHub, Icons.Outlined.GridView, Icons.Filled.GridView, "More", "আরও")
 )

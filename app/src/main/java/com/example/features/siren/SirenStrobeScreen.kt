@@ -110,7 +110,7 @@ fun SirenStrobeScreen(
             Text(
               text = "Acoustic & visual deterrent tool (সাইরেন ও আলো)",
               style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
+              color = Color.White
             )
           }
         },

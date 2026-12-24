@@ -53,9 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.utils.GhostModeManager
 import com.example.data.local.AppDatabase
-import com.example.ui.theme.PinkContainer
-import com.example.ui.theme.PinkPrimary
-import com.example.ui.theme.PinkPrimaryDark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.withContext
@@ -106,10 +103,10 @@ fun StealthModeScreen(
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },
@@ -123,7 +120,7 @@ fun StealthModeScreen(
         .padding(16.dp),
       verticalArrangement = Arrangement.SpaceBetween
     ) {
-      // Top Hints Dropdown (for testing and user awareness)
+      // Top Hints Dropdown (plain grey palette so the calculator disguise shows no RAMISA colors)
       AnimatedVisibility(visible = showHintSheet) {
         Card(
           modifier = Modifier
@@ -131,7 +128,7 @@ fun StealthModeScreen(
             .padding(bottom = 8.dp)
             .testTag("stealth_hint_card"),
           shape = RoundedCornerShape(12.dp),
-          colors = CardDefaults.cardColors(containerColor = PinkContainer)
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
           Column(
             modifier = Modifier
@@ -140,24 +137,24 @@ fun StealthModeScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp)
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Icon(imageVector = Icons.Default.Security, contentDescription = null, tint = PinkPrimary, modifier = Modifier.size(16.dp))
+              Icon(imageVector = Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
               Spacer(modifier = Modifier.size(6.dp))
               Text(
                 text = "Calculator shortcuts",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = PinkPrimaryDark
+                color = MaterialTheme.colorScheme.onSurface
               )
             }
             Text(
               text = "Enter 999 or 911 and tap = to open SOS review.",
               style = MaterialTheme.typography.bodySmall,
-              color = PinkPrimaryDark
+              color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (emergencyPin != null) {
               Text(
                 text = "Enter your emergency PIN and tap = to open RAMISA.",
                 style = MaterialTheme.typography.bodySmall,
-                color = PinkPrimaryDark
+                color = MaterialTheme.colorScheme.onSurfaceVariant
               )
             } else if (savedProfileRead) {
               Text("Set an emergency PIN in RAMISA before enabling camouflage.")
@@ -209,7 +206,7 @@ fun StealthModeScreen(
         }
       }
 
-      // Keypad Layout (Pink & White Minimalist Aesthetics)
+      // Keypad Layout (plain grey, so it looks like any other calculator)
       Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -295,15 +292,15 @@ private fun CalcKey(
   testTag: String = ""
 ) {
   val bgColor = when {
-    isPrimary -> PinkPrimary
-    isOperator -> PinkContainer
+    isPrimary -> MaterialTheme.colorScheme.primary
+    isOperator -> MaterialTheme.colorScheme.secondaryContainer
     isSpecial -> MaterialTheme.colorScheme.surfaceVariant
     else -> MaterialTheme.colorScheme.surface
   }
 
   val textColor = when {
     isPrimary -> Color.White
-    isOperator -> PinkPrimaryDark
+    isOperator -> MaterialTheme.colorScheme.onSecondaryContainer
     isSpecial -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> MaterialTheme.colorScheme.onSurface
   }

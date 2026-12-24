@@ -64,11 +64,22 @@ class EmergencyRepositoryImpl : EmergencyRepository {
   override suspend fun resolveEmergency(eventId: String, enteredPin: String, expectedPin: String): Result<Boolean> {
     if (expectedPin.isBlank()) return Result.failure(IllegalArgumentException("Set your safety PIN in your profile first"))
     if (enteredPin != expectedPin) return Result.failure(IllegalArgumentException("Invalid safety PIN"))
-    if (_activeEmergency.value?.id == eventId) _activeEmergency.value = null
-    _emergencyHistory.update { entries -> entries.map {
-      if (it.id == eventId) it.copy(status = EmergencyStatus.RESOLVED) else it
-    } }
+    markResolved(eventId)
     return Result.success(true)
+  }
+
+  override suspend fun resolveEmergencyWithoutPin(eventId: String): Result<Boolean> {
+    markResolved(eventId)
+    return Result.success(true)
+  }
+
+  private fun markResolved(eventId: String) {
+    if (_activeEmergency.value?.id == eventId) _activeEmergency.value = null
+    _emergencyHistory.update { entries ->
+      entries.map {
+        if (it.id == eventId) it.copy(status = EmergencyStatus.RESOLVED) else it
+      }
+    }
   }
 
   override suspend fun triggerTestSos(): Result<EmergencyEvent> {

@@ -115,22 +115,22 @@ fun ProfileScreen(
               onClick = { viewModel.setEditing(true) },
               modifier = Modifier.testTag("btn_edit_profile")
             ) {
-              Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Profile", tint = Color.White)
+              Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Profile", tint = MaterialTheme.colorScheme.onBackground)
             }
           } else {
             IconButton(
               onClick = { viewModel.saveProfile() },
               modifier = Modifier.testTag("btn_save_profile")
             ) {
-              Icon(imageVector = Icons.Default.Save, contentDescription = "Save Profile", tint = Color.White)
+              Icon(imageVector = Icons.Default.Save, contentDescription = "Save Profile", tint = MaterialTheme.colorScheme.onBackground)
             }
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          titleContentColor = Color.White,
-          navigationIconContentColor = Color.White,
-          actionIconContentColor = Color.White
+          containerColor = MaterialTheme.colorScheme.background,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+          navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+          actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
       )
     },
@@ -274,7 +274,11 @@ fun ProfileScreen(
             ProfileDetailRow(
               icon = Icons.Default.Lock,
               label = "Emergency Resolution PIN",
-              value = "•••• (4-digit security PIN configured)"
+              value = if (uiState.user.emergencyPin.isNotBlank()) {
+                "•••• (4-digit security PIN configured)"
+              } else {
+                "Not set yet (set one in Settings)"
+              }
             )
 
             ProfileDetailRow(

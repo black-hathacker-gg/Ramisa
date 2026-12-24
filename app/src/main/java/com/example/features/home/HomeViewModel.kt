@@ -24,6 +24,8 @@ data class HomeUiState(
   val userProfile: UserProfile = UserProfile(),
   val emergencyStatus: EmergencyStatus = EmergencyStatus.IDLE,
   val activeContactCount: Int? = null,
+  /** People who would get the SOS SMS, in list order. Drawn as planets on Home. */
+  val contactNames: List<String> = emptyList(),
   val contactsUnavailable: Boolean = false,
   val isLocationReady: Boolean = false,
   val isNetworkConnected: Boolean = true,
@@ -83,11 +85,12 @@ class HomeViewModel : ViewModel() {
       contacts.collect { entries ->
         val enabled = entries.asSequence()
           .filter { it.smsEnabled }
-          .map { EmergencySmsDispatcher.normalizePhone(it.phone) }
-          .filter(EmergencySmsDispatcher::isUsablePhone)
-          .distinct()
-          .count()
-        _uiState.update { it.copy(activeContactCount = enabled, contactsUnavailable = false) }
+          .map { it.name to EmergencySmsDispatcher.normalizePhone(it.phone) }
+          .filter { (_, phone) -> EmergencySmsDispatcher.isUsablePhone(phone) }
+          .distinctBy { (_, phone) -> phone }
+          .map { (name, _) -> name }
+          .toList()
+        _uiState.update { it.copy(activeContactCount = enabled.size, contactNames = enabled, contactsUnavailable = false) }
       }
     } catch (cancellation: CancellationException) {
       throw cancellation

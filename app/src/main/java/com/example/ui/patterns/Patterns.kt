@@ -204,7 +204,7 @@ fun DraftLayout(
  * shortens with it. What happens at zero is the feature's decision; [atZero] must state it plainly.
  */
 @Composable
-fun AreYouOkLayout(reason: String, atZero: String, seconds: Int, remaining: Float, isBangla: Boolean, modifier: Modifier = Modifier, okTag: String = "btn_are_ok", helpTag: String = "btn_are_help", onOk: () -> Unit = {}, onHelp: () -> Unit = {}) {
+fun AreYouOkLayout(reason: String, atZero: String, seconds: Int, remaining: Float, isBangla: Boolean, modifier: Modifier = Modifier, okTag: String = "btn_are_ok", helpTag: String = "btn_are_help", helpLabel: String = if (isBangla) "সাহায্য চাই" else "Get help", onOk: () -> Unit = {}, onHelp: () -> Unit = {}) {
   // Its own sky, because it is also shown in a dialog above other screens.
   Sky(modifier, remember { SkyState(Mood.Ask) }) {
     Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
@@ -221,7 +221,7 @@ fun AreYouOkLayout(reason: String, atZero: String, seconds: Int, remaining: Floa
           Text(if (isBangla) "আমি ঠিক আছি" else "I’m OK", style = MaterialTheme.typography.displaySmall)
         }
         Button(onClick = onHelp, shape = MaterialTheme.shapes.extraLarge, colors = ButtonDefaults.buttonColors(containerColor = Alarm, contentColor = Color.White), modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp).testTag(helpTag)) {
-          Text(if (isBangla) "সাহায্য চাই" else "Get help", style = MaterialTheme.typography.displaySmall)
+          Text(helpLabel, style = MaterialTheme.typography.displaySmall)
         }
       }
     }

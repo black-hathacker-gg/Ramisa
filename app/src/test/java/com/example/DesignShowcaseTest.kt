@@ -159,6 +159,7 @@ class DesignShowcaseTest {
     ), "Don’t reply and don’t send money.", false, false, "Yes, save it as evidence")
   }
   @Test fun are_you_ok() = shot("63_are_you_ok") { AreYouOkLayout("That felt like a crash.", "then Ramisa opens the SOS screen. It won’t send by itself.", 9, 0.6f, false) }
+  @Test fun are_you_ok_shake() = shot("64_are_you_ok_shake") { AreYouOkLayout("That felt like a shake.", "seconds until SOS goes to your people.", 42, 0.7f, false, helpLabel = "No, send SOS") }
 
   // Screens that were not redrawn: they must stay readable with only the new theme, day and night.
   @Composable private fun legacy(i: Int) = when (i) {

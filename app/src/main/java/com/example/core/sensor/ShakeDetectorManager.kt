@@ -1,38 +1,28 @@
 package com.example.core.sensor
 
+import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
+import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
-import com.example.MainActivity
 import com.example.core.service.RamisaSafetyService
-import com.example.core.sms.EmergencySmsDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
 /**
- * Hardware Accelerometer Shake Detector that triggers emergency SOS automatically
- * when the device is vigorously shaken 3+ times in a crisis situation.
+ * Feeds the accelerometer to [ShakeClassifier] and passes its verdicts to [ShakeSos]: a clear shake
+ * sends the SOS, a possible one asks "Are you OK?" first.
  */
 object ShakeDetectorManager : SensorEventListener {
 
     private const val TAG = "ShakeDetectorManager"
     private const val SHAKE_THRESHOLD_GRAVITY = 2.7F
-    private const val SHAKE_SLOP_TIME_MS = 500
-    private const val SHAKE_COUNT_RESET_TIME_MS = 2500
-    private const val REQUIRED_SHAKE_COUNT = 3
     private const val PREFS = "hardware_safety"
     private const val SHAKE_ENABLED = "shake_enabled"
     private const val SHAKE_THRESHOLD = "shake_threshold"
@@ -40,9 +30,8 @@ object ShakeDetectorManager : SensorEventListener {
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
 
-    private var shakeTimestamp: Long = 0
-    private var shakeCount: Int = 0
-    private var lastTriggerTime: Long = 0
+    private val classifier = ShakeClassifier()
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private val _isShakeDetectionEnabled = MutableStateFlow(false)
     val isShakeDetectionEnabled: StateFlow<Boolean> = _isShakeDetectionEnabled.asStateFlow()
@@ -55,11 +44,13 @@ object ShakeDetectorManager : SensorEventListener {
             RamisaSafetyService.startService(context)
         } else {
             unregister()
+            ShakeSos.cancelCheck(context)
         }
     }
 
+    /** On unless the person switched it off. */
     fun isEnabled(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(SHAKE_ENABLED, false)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(SHAKE_ENABLED, true)
 
     fun sensitivity(context: Context): Float =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat(SHAKE_THRESHOLD, SHAKE_THRESHOLD_GRAVITY)
@@ -77,6 +68,7 @@ object ShakeDetectorManager : SensorEventListener {
             }
             accelerometer?.let { sensor ->
                 sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+                holdCpu(context)
                 Log.d(TAG, "ShakeDetector registered successfully.")
             }
         } catch (e: Exception) {
@@ -87,10 +79,22 @@ object ShakeDetectorManager : SensorEventListener {
     fun unregister() {
         try {
             sensorManager?.unregisterListener(this)
+            classifier.reset()
+            wakeLock?.let { if (it.isHeld) it.release() }
             Log.d(TAG, "ShakeDetector unregistered.")
         } catch (e: Exception) {
             Log.e(TAG, "Error unregistering ShakeDetector: ${e.message}")
         }
+    }
+
+    /** Most phones stop accelerometer events when the CPU sleeps, i.e. in a pocket with the screen off. */
+    @SuppressLint("WakelockTimeout")
+    private fun holdCpu(context: Context) {
+        val lock = wakeLock ?: (context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ramisa:shake")
+            ?.apply { setReferenceCounted(false) }
+            ?.also { wakeLock = it }
+        if (lock?.isHeld == false) lock.acquire()
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -107,31 +111,12 @@ object ShakeDetectorManager : SensorEventListener {
         // gForce will be close to 1 when there is no movement
         val gForce = sqrt((gX * gX + gY * gY + gZ * gZ).toDouble()).toFloat()
 
-        if (gForce > (appContext?.let(::sensitivity) ?: SHAKE_THRESHOLD_GRAVITY)) {
-            val now = System.currentTimeMillis()
-
-            // Ignore shake events too close to each other
-            if (shakeTimestamp + SHAKE_SLOP_TIME_MS > now) {
-                return
-            }
-
-            // Reset the shake count if the last shake was too long ago
-            if (shakeTimestamp + SHAKE_COUNT_RESET_TIME_MS < now) {
-                shakeCount = 0
-            }
-
-            shakeTimestamp = now
-            shakeCount++
-            Log.d(TAG, "Shake detected! Count: $shakeCount / $REQUIRED_SHAKE_COUNT (gForce: $gForce)")
-
-            if (shakeCount >= REQUIRED_SHAKE_COUNT) {
-                shakeCount = 0
-                // Debounce full SOS triggers to prevent duplicate rapid firings within 10 seconds
-                if (now - lastTriggerTime > 10000) {
-                    lastTriggerTime = now
-                    onVigorousShakeDetected()
-                }
-            }
+        val context = appContext ?: return
+        when (classifier.onSample(gForce, SystemClock.elapsedRealtime(), sensitivity(context))) {
+            ShakeClassifier.Verdict.CLEAR -> ShakeSos.onClearShake(context)
+            ShakeClassifier.Verdict.LIKELY -> ShakeSos.ask(context, sendsIfSilent = true)
+            ShakeClassifier.Verdict.UNSURE -> ShakeSos.ask(context, sendsIfSilent = false)
+            ShakeClassifier.Verdict.NONE -> Unit
         }
     }
 
@@ -145,62 +130,5 @@ object ShakeDetectorManager : SensorEventListener {
         appContext = context.applicationContext
         _isShakeDetectionEnabled.value = isEnabled(context)
         register(context)
-    }
-
-    private fun onVigorousShakeDetected() {
-        val context = appContext ?: return
-        Log.w(TAG, "VIGOROUS SHAKE DETECTED! Triggering Emergency SOS & Dispatching SMS!")
-
-        // 1. Trigger haptic vibration feedback
-        vibratePhone(context)
-
-        // 2. Dispatch Emergency SMS with Fused GPS Location asynchronously in background
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                EmergencySmsDispatcher.dispatchEmergencySms(
-                    context = context,
-                    customNote = "Triggered via 3x Emergency Shake"
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Error in shake SOS dispatch: ${e.message}")
-            }
-        }
-
-        // 3. Launch MainActivity in Emergency Mode
-        try {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                putExtra("EXTRA_OPEN_EMERGENCY", true)
-                putExtra("EXTRA_TRIGGER_TYPE", "SHAKE_GESTURE")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error launching Emergency Activity on shake: ${e.message}")
-        }
-    }
-
-    private fun vibratePhone(context: Context) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vibratorManager?.defaultVibrator?.vibrate(
-                    VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300, 150, 500), -1)
-                )
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                @Suppress("DEPRECATION")
-                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                vibrator?.vibrate(
-                    VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300, 150, 500), -1)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                vibrator?.vibrate(longArrayOf(0, 300, 150, 300, 150, 500), -1)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error triggering vibration: ${e.message}")
-        }
     }
 }

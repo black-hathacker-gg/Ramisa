@@ -1,6 +1,8 @@
 package com.example
 
+import android.Manifest
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -23,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.core.sms.EmergencySmsDispatcher
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +33,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class HackathonFeaturesEmulatorTest {
   @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+  /** Home asks for this once; the system dialog would cover the screens under test. */
+  @Before fun allowNotifications() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      val instrumentation = InstrumentationRegistry.getInstrumentation()
+      instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
+    }
+  }
 
   private val capturePreviews
     get() = InstrumentationRegistry.getArguments().getString("capturePreviews") == "true"

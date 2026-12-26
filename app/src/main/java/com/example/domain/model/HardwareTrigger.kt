@@ -11,7 +11,7 @@ enum class HardwareTriggerType {
 data class HardwareTriggerConfig(
   val isPowerTriplePressEnabled: Boolean = true,
   val isVolumeShortcutEnabled: Boolean = true,
-  val isShakeTriggerEnabled: Boolean = false,
+  val isShakeTriggerEnabled: Boolean = true,
   val shakeSensitivity: Float = 2.5f, // g-force threshold
   val isHapticFeedbackEnabled: Boolean = true,
   val autoSilentModeOnTrigger: Boolean = true,

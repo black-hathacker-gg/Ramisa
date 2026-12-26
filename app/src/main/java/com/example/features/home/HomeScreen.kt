@@ -44,6 +44,8 @@ import com.example.ui.theme.UseMood
 import com.example.ui.theme.rememberSkyHold
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
+import com.example.core.sensor.ShakeDetectorManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -158,6 +160,16 @@ fun HomeScreen(
     onPauseOrDispose { }
   }
   val smsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { canSend = it }
+  // Shake SOS is on by default, and its "Are you OK?" question needs notifications. Ask once.
+  val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+  LaunchedEffect(Unit) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ShakeDetectorManager.isEnabled(context) &&
+      !preferences.getBoolean("asked_notifications", false) &&
+      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+      preferences.edit().putBoolean("asked_notifications", true).apply()
+      notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+  }
   val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
     locationAllowed = grants.values.any { it }
     if (locationAllowed) viewModel.refreshLocation(context)

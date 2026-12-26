@@ -1,5 +1,14 @@
 package com.example.features.hardware
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,14 +58,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.domain.model.HardwareTriggerType
 import com.example.ui.theme.SafeGreenDark
 import com.example.ui.theme.SafeGreenPrimary
@@ -72,6 +88,32 @@ fun HardwareTriggerScreen(
   modifier: Modifier = Modifier
 ) {
   val uiState by viewModel.uiState.collectAsState()
+
+  // What shake SOS still lacks. Rechecked on resume, since these change in system settings too.
+  val context = LocalContext.current
+  var refresh by remember { mutableIntStateOf(0) }
+  LifecycleResumeEffect(Unit) { refresh++; onPauseOrDispose { } }
+  val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
+  fun lacks(permission: String) = ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
+  fun askForMissing() {
+    val wanted = buildList {
+      if (lacks(Manifest.permission.SEND_SMS)) add(Manifest.permission.SEND_SMS)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lacks(Manifest.permission.POST_NOTIFICATIONS)) add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if (wanted.isNotEmpty()) permissions.launch(wanted.toTypedArray())
+  }
+  val missing = remember(refresh) {
+    buildList<Pair<String, () -> Unit>> {
+      if (lacks(Manifest.permission.SEND_SMS)) add("Allow SMS so shake can send SOS" to ::askForMissing)
+      if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) add("Allow notifications for “Are you OK?”" to {
+        runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+      })
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) add("Allow “Are you OK?” to turn the screen on" to {
+        runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", context.packageName, null))) }
+      })
+    }
+  }
 
   LaunchedEffect(uiState.triggerTriggeredSos) {
     if (uiState.triggerTriggeredSos) {
@@ -212,7 +254,7 @@ fun HardwareTriggerScreen(
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                   )
                   Text(
-                    text = "Vigorously shake phone to trigger SOS",
+                    text = "3 hard shakes send SOS. If RAMISA isn’t sure, it asks if you’re OK first; no answer to a good shake within 1 minute sends SOS.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                   )
@@ -221,7 +263,7 @@ fun HardwareTriggerScreen(
 
               Switch(
                 checked = uiState.config.isShakeTriggerEnabled,
-                onCheckedChange = { viewModel.toggleShakeTrigger(it) }
+                onCheckedChange = { viewModel.toggleShakeTrigger(it); if (it) askForMissing() }
               )
             }
 
@@ -236,6 +278,11 @@ fun HardwareTriggerScreen(
                   onValueChange = { viewModel.updateShakeSensitivity(it) },
                   valueRange = 1.5f..4.5f
                 )
+                missing.forEach { (label, fix) ->
+                  OutlinedButton(onClick = fix, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
+                    Text(label, fontSize = 12.sp)
+                  }
+                }
                 OutlinedButton(
                   onClick = { viewModel.simulateHardwareTrigger(HardwareTriggerType.SHAKE_GESTURE_DISCREET) },
                   modifier = Modifier.fillMaxWidth(),

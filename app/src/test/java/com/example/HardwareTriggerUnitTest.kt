@@ -22,9 +22,12 @@ class HardwareTriggerUnitTest {
 
     assertTrue(viewModel.uiState.value.config.isPowerTriplePressEnabled)
     assertFalse(viewModel.uiState.value.config.isVolumeShortcutEnabled)
-    assertFalse(viewModel.uiState.value.config.isShakeTriggerEnabled)
+    assertTrue(viewModel.uiState.value.config.isShakeTriggerEnabled)
 
-    // Toggle shake
+    // Switching shake off is remembered
+    viewModel.toggleShakeTrigger(false)
+    assertFalse(HardwareTriggerViewModel(ApplicationProvider.getApplicationContext<Application>())
+      .uiState.value.config.isShakeTriggerEnabled)
     viewModel.toggleShakeTrigger(true)
     assertTrue(viewModel.uiState.value.config.isShakeTriggerEnabled)
     viewModel.toggleVolumeShortcut(true)
